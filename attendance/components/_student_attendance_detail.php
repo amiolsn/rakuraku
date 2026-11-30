@@ -50,7 +50,7 @@ $is_danger_remain = ($st['remaining_absent_h'] <= 20);
                         <strong><?= number_format($st['total_absent_h']) ?> 時間</strong>
                     </td>
                     <td class="text-center">
-                        <strong><?= number_format($total_elapsed_periods)?></strong> 時間
+                        <span style="white-space: nowrap;"><strong><?= number_format($total_elapsed_periods)?></strong> 時間</span>
                         <span style="font-size: 0.85rem; color: #64748b;">（全<?= $total_scheduled_periods ?>）</span>
                     </td>
                     <td class="text-center rate-cell <?= $is_low_rate ? 'alert_rate' : '' ?>">
@@ -82,11 +82,11 @@ $is_danger_remain = ($st['remaining_absent_h'] <= 20);
             <tbody>
                 <?php if ($has_prev_year): ?>
                     <tr style="background-color: #f1f5f9; font-weight: bold;">
-                        <td class="text-center">1年生（前年度累計）</td>
+                        <td class="text-center" style="white-space: nowrap;">1年生(前年累計)</td>
                         <td class="text-center"><?= number_format($st['prev_scheduled_h']) ?></td>
                         <td class="text-center"><?= number_format($st['prev_present_h']) ?></td>
                         <td class="text-center <?= $st['prev_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['prev_absent_h']) ?></td>
-                        <td class="text-center"><?= number_format($st['prev_rate'], 1) ?></td>
+                        <td class="text-center"><?= number_format($st['prev_rate'], 1) ?>%</td>
                         <td class="text-center <?= $st['prev_remaining_absent_h'] <= 20 ? 'text-absent' : '' ?>">
                             <?= number_format($st['prev_remaining_absent_h']) ?>
                         </td>
