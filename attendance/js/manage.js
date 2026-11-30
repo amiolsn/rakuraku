@@ -28,7 +28,8 @@ const studentConfig = {
         {
             key: 'student_name',
             elementId: 'student_name',
-            required: true
+            required: true,
+            fullName: true
         },
         {
             key: 'grade',

@@ -29,6 +29,11 @@ async function postJson(url, data) {
     return result;
 }
 
+// 氏名の形式をチェックする共通関数
+function validateFullName(name) {
+    return /^\S+　\S+$/u.test(name);
+}
+
 
 /**
  * 編集モード切替・保存
@@ -166,6 +171,15 @@ async function saveData(button, config) {
         return;
     }
 
+
+    //氏名の入力形式をチェックする
+    if (config.fullNameField && changes[config.fullNameField] !== undefined) {
+        if (!validateFullName(changes[config.fullNameField])) {
+            alert('氏名は姓と名の間に全角スペースを１つ入れてください。例：山田　太郎');
+            return
+        }
+    }
+
     button.disabled = true;
 
     try {
@@ -226,12 +240,24 @@ async function addData(button, config) {
             value = element.value.trim();
         }
 
+        console.log('氏名の入力値:', JSON.stringify(value));
+        console.log('文字コード:', [...value].map(char =>
+            char.codePointAt(0).toString(16)
+        ));
+
+        //氏名の入力形式をチェックする
+        if (field.fullName && !validateFullName(value)) {
+            alert('氏名は姓と名の間に全角スペースを１つ入れてください。例：山田　太郎');
+            return;
+        }
+
         if (field.required && !value) {
             console.log('必須項目が未入力:', {
                 key: field.key,
                 elementId: field.elementId,
                 radioName: field.radioName,
-                value: value
+                value: value,
+                fullName: true
             });
 
             alert('必要項目を入力・選択してください。');
@@ -346,4 +372,46 @@ document.addEventListener('DOMContentLoaded', function () {
 
     });
 
+});
+
+// 学科選択時に学年の選択肢を更新する
+document.addEventListener('change', async (event) => {
+    if (event.target.id !== 'department_id') {
+        return;
+    }
+
+    console.log('① 学科変更を検知しました');
+    console.log('選択された学科ID:', event.target.value);
+
+    const departmentId = event.target.value;
+    const gradeSelect = document.getElementById('grade');
+
+    console.log('② 学年プルダウン:', gradeSelect);
+
+    if (!departmentId) {
+        gradeSelect.innerHTML = '<option value="">- 学年選択 -</option>';
+        return;
+    }
+
+    try {
+        const result = await postJson('get_department_years.php', {
+            department_id: departmentId
+        });
+
+        console.log('③ PHPからの取得結果:', result);
+
+        gradeSelect.innerHTML = '<option value="">- 学年選択 -</option>';
+
+        for (let i = 1; i <= result.years; i++) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = `${i}年生`;
+            gradeSelect.appendChild(option);
+        }
+
+        console.log('④ 学年の更新完了');
+    } catch (error) {
+        console.error('学年取得エラー:', error);
+        alert(error.message || '学年の取得に失敗しました。');
+    }
 });

@@ -1,6 +1,6 @@
 <?php
 
-/**
+/**_grade_options.php
  * 必要な変数:
  * @var int        $years          修業年限（未定義ならデフォルト値でフォールバック）
  * @var string|int $selected_grade 選択状態にする学年値（任意）

@@ -4,6 +4,19 @@ require_once 'db.php';
 require_once 'auth.php';
 require_once 'functions.php';
 
+// 管理者かどうかを取得 //追加
+$is_admin = (int)$_SESSION['user']['is_admin'] === 1;
+
+// 管理者の場合、学科一覧を取得 //追加
+if ($is_admin) {
+    $stmt = $pdo->query("
+        SELECT department_id, department_name
+        FROM department
+        ORDER BY department_id ASC
+    ");
+    $allDepartments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
 try {
     // ログインユーザーの権限を取得 //変更11/27
     $is_admin = (int)$_SESSION['user']['is_admin'] === 1;
