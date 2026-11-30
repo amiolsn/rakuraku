@@ -13,6 +13,10 @@ $total_scheduled_periods  = $total_summary['total_scheduled_periods'] ?? 1400;
 $class_avg_total          = $total_summary['class_avg_total'] ?? 0.0;
 $danger_count             = $total_summary['danger_count'] ?? 0;
 $has_prev_year            = ($selected_grade >= 2);
+
+// 4月～3月の月ラベル一覧
+$month_labels = ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月'];
+$total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
 ?>
 
 <div class="total-summary-wrapper">
@@ -25,38 +29,45 @@ $has_prev_year            = ($selected_grade >= 2);
     </div>
     
     <!-- クラス全員の通算一覧テーブル -->
-    <div class="table-box">
-        <table class="summary-table monthly-table">
+    <div class="table-box total-matrix-scroll">
+        <table class="summary-table total-matrix-table">
             <thead>
+                <!-- １段目ヘッダー 番号・氏名・前年通算・４月～３月・全期間通算 -->
                 <tr>
-                    <th rowspan="2" class="col-num">出席番号</th>
-                    <th rowspan="2" class="col-name border-col-end">氏名</th>
+                    <th rowspan="2" class="sticky-col-num">番号</th>
+                    <th rowspan="2" class="sticky-col-name border-day-end">氏名</th>
                     <?php if ($has_prev_year): ?>
-                        <th colspan="3" class="border-day-end">1年次実績(前年度)</th>
+                        <th colspan="3" class="border-day-end prev-year-th">1年次通算</th>
                     <?php endif; ?>
-                    <th colspan="3" class="border-day-end"><?= $selected_grade ?>年次実績(今年度)</th>
-                    <th colspan="4" class="border-day-end">全期間通算</th>
-                    <th rowspan="2">個人帳票</th>
+                    <?php foreach ($month_labels as $m_label): ?>
+                        <th colspan="3" class="border-day-end"><?= $m_label ?></th>
+                    <?php endforeach; ?>
+                    <th colspan="3" class="border-day-end total-summary-th">全期間通算</th>
+                    <th rowspan="2" class="vertical-th">個人帳票</th>
                 </tr>
+                <!-- ２段目ヘッダー 各区分の縦書き項目 -->
                 <tr>
                     <?php if ($has_prev_year): ?>
-                        <th>出席(h)</th>
-                        <th>欠席(h)</th>
-                        <th class="border-day-end">出席率</th>
+                        <th class="vertical-th prev-year-th">出席時間</th>
+                        <th class="vertical-th prev-year-th">欠席時間</th>
+                        <th class="vertical-th prev-year-th border-day-end">出席率</th>
                     <?php endif; ?>
-                    <th>出席(h)</th>
-                    <th>欠席(h)</th>
-                    <th class="border-day-end">出席率</th>
-                    <th>出席(h)</th>
-                    <th>欠席(h)</th>
-                    <th>通算出席率</th>
-                    <th class="border-day-end">残猶予時間</th>
+
+                    <?php foreach ($month_labels as $m_label): ?>
+                        <th class="vertical-th">出席時間</th>
+                        <th class="vertical-th">欠席時間</th>
+                        <th class="vertical-th border-day-end">出席率</th>
+                    <?php endforeach; ?>
+                    
+                    <th class="vertical-th">欠席時間累計</th>
+                    <th class="vertical-th">累計出席率</th>
+                    <th class="vertical-th border-day-end">残猶予時間</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($students)): ?>
                     <tr>
-                        <td colspan="<?= $has_prev_year ? 13 : 10 ?>" class="text-center py-4">対象の生徒データが存在しません。</td>
+                        <td colspan="<?= $total_cols ?>" class="text-center py-4">対象の生徒データが存在しません。</td>
                     </tr>
                 <?php else: ?>
                     <?php $no = 1; ?>
@@ -66,20 +77,34 @@ $has_prev_year            = ($selected_grade >= 2);
                         $is_danger_remain = ($st['remaining_absent_h'] <= 20);
                         ?>
                         <tr>
-                            <td class="text-center col-num"><?= $no++ ?></td>
-                            <td class="name-cell border-day-end"><?= htmlspecialchars($st['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <!-- 左側固定列：番号・氏名 -->
+                            <td class="text-center sticky-col-num"><?= $no++ ?></td>
+                            <td class="name-cell sticky-col-name border-day-end"><?= htmlspecialchars($st['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
 
+                            <!-- 前年度通算（ある場合） -->
                             <?php if ($has_prev_year): ?>
-                                <td class="text-center"><?= number_format($st['prev_present_h']) ?></td>
-                                <td class="text-center <?= $st['prev_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['prev_absent_h']) ?></td>
-                                <td class="text-center border-day-end"><?= number_format($st['prev_rate'], 1) ?>%</td>
+                                <?php $is_prev_low = ($st['prev_rate'] < 80.0); ?>
+                                <td class="text-center prev-year-cell"><?= number_format($st['prev_present_h']) ?></td>
+                                <td class="text-center prev-year-cell <?= $st['prev_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['prev_absent_h']) ?></td>
+                                <td class="text-center prev-year-cell border-day-end <?= $is_prev_low ? 'alert-rate' : '' ?>"><?= number_format($st['prev_rate'], 1) ?>%</td>
                             <?php endif; ?>
 
-                            <td class="text-center"><?= number_format($st['curr_present_h']) ?></td>
-                            <td class="text-center <?= $st['curr_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['curr_absent_h']) ?></td>
-                            <td class="text-center border-day-end"><?= number_format($st['curr_rate'], 1) ?>%</td>
+                            <!-- 当該年度４月～３月の各月データ -->
+                            <?php foreach ($st['monthly_breakdown'] as $mb): ?>
+                                <?php if ($mb['elapsed_h'] === 0): ?>
+                                    <!-- 未実装の未来月はハイフン表示 -->
+                                    <td class="text-center text-muted">-</td>
+                                    <td class="text-center text-muted">-</td>
+                                    <td class="text-center text-muted border-day-end">-</td>
+                                <?php else: ?>
+                                    <?php $is_m_low = ($mb['rate'] < 80.0); ?>
+                                        <td class="text-center"><?= $mb['present_h'] ?></td>
+                                        <td class="text-center" <?= $mb['absent_h'] > 0 ? 'text-absent' : '' ?>><?= $mb['absent_h'] ?></td>
+                                        <td class="text-center border-day-end" <?= $is_m_low ? 'alert-rate' : '' ?>><?= number_format($mb['rate']) ?></td>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
 
-                            <td class="text-center"><strong><?= number_format($st['total_present_h']) ?></strong></td>
+                            <!-- 全期間通算 -->
                             <td class="text-center <?= $st['total_absent_h'] > 0 ? 'text-absent' : '' ?>"><strong><?= number_format($st['total_absent_h']) ?></strong></td>
                             <td class="text-center rate-cell <?= $is_low_rate ? 'alert-rate' : '' ?>">
                                 <strong><?= number_format($st['total_rate'], 1) ?>%</strong>
@@ -87,8 +112,10 @@ $has_prev_year            = ($selected_grade >= 2);
                             <td class="text-center border-day-end remain-cell <?= $is_danger_remain ? 'alert-remain' : '' ?>">
                                 <strong><?= number_format($st['remaining_absent_h']) ?></strong>
                             </td>
+
+                            <!-- 個人帳票リンク -->
                             <td class="text-center">
-                                <a href="student_summary.php?student_id=<?= $st['student_id'] ?>" class="btn-nav">詳細表示</a>
+                                <a href="student_summary.php?student_id=<?= $st['student_id'] ?>" class="btn-nav" style="padding: 3px 8px; font-size: 0.8rem; white-space: nowrap;">詳細</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

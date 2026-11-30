@@ -42,8 +42,42 @@ try {
         <link rel="stylesheet" href="css/summary.css">
         <style>
             @media print {
-                .app-header, .no-print {display: none !important;}
-                .student-detail-card { border: none !important; padding: 0 !important;}
+                @page {
+                    size: A4 portrait;
+                    margin: 10mm;
+                }
+                body {
+                    background: #fff !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+                .app-header,
+                .no-print {
+                    display: none !important;
+                }
+                .summary-container {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    max-width: 100% !important;
+                }
+                .student-detail-card {
+                    border: none !important;
+                    padding: 0 !important;
+                    max-width: 100% !important;
+                }
+                .student-detail-card > div:first-child {
+                    margin-bottom: 10px !important;
+                    padding-bottom: 6px !important;
+                }
+                .student-detail-card .table-box {
+                    margin-bottom: 12px !important;
+                }
+                .student-detail-card .summary-table th,
+                .student-detail-card .summary-table td {
+                    padding: 5px 8px !important;
+                    font-size: 0.85rem !important;
+                    line-height: 1.3 !important;
+                }
             }
         </style>
     </head>

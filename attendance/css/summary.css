@@ -21,8 +21,6 @@
   padding: 4px 2px;
 } */
 
-
-
 .summary-table th {
   padding: 14px 12px;
   background-color: #f1f3f5;
@@ -120,36 +118,36 @@
 }
 
 .monthly-summary-wrapper .table_box {
-     height: 530px;
-    overflow: auto;
-    border-top: 2.5px solid #656766;
-    box-sizing: border-box;
+  height: 530px;
+  overflow: auto;
+  border-top: 2.5px solid #656766;
+  box-sizing: border-box;
 }
 /* 月間集計テーブルのヘッダー固定 */
 .monthly-table thead th {
-    position: sticky;
-    background-color: #f1f3f5;
-    box-sizing: border-box;
-    text-align: center;
+  position: sticky;
+  background-color: #f1f3f5;
+  box-sizing: border-box;
+  text-align: center;
 }
 
 /* 1段目のヘッダー */
 .monthly-table thead tr:first-child th {
-     top: 2.5px;
-    height: 44px;
-    z-index: 12;
+  top: 2.5px;
+  height: 44px;
+  z-index: 12;
 }
 
 /* 2段目のヘッダー */
 .monthly-table thead tr:nth-child(2) th {
-    top: 46.5px;
-    height: 44px;
-    z-index: 11;
+  top: 46.5px;
+  height: 44px;
+  z-index: 11;
 }
 
 /* テーブル上端の太線を削除 */
 .summary-table thead tr:first-child th {
-    border-top: none !important;
+  border-top: none !important;
 }
 
 /* 週間ナビゲーションボタングループ */
@@ -225,81 +223,81 @@
 
 /* 集計検索エリア */
 .summary-filter {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 10px 0 20px 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0 20px 0;
 }
 
 /* フォーム */
 .summary-filter form {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
 }
 
 /* 学年選択 */
 .summary-filter select {
-    min-width: 110px;
-    padding: 8px 12px;
-    border: 1px solid #ced4da;
-    border-radius: 5px;
-    background-color: #fff;
-    color: var(--color-primary);
-    font-size: 14px;
-    cursor: pointer;
+  min-width: 110px;
+  padding: 8px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 5px;
+  background-color: #fff;
+  color: var(--color-primary);
+  font-size: 14px;
+  cursor: pointer;
 }
 
 /* 週・月のナビゲーション */
 .week-navigation,
 .month-navigation {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* 日付・月選択 */
 .summary-filter input[type="date"],
 .summary-filter input[type="month"] {
-    padding: 7px 10px;
-    border: 1px solid #ced4da;
-    border-radius: 5px;
-    background-color: #fff;
-    color: var(--color-primary);
-    font-size: 14px;
+  padding: 7px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 5px;
+  background-color: #fff;
+  color: var(--color-primary);
+  font-size: 14px;
 }
 
 /* ナビゲーションボタン */
 .summary-filter .btn-nav {
-    padding: 8px 12px;
-    border: 1px solid #ced4da;
-    border-radius: 5px;
-    background-color: #fff;
-    color: var(--color-primary);
-    font-size: 13px;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
+  padding: 8px 12px;
+  border: 1px solid #ced4da;
+  border-radius: 5px;
+  background-color: #fff;
+  color: var(--color-primary);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
 }
 
 .summary-filter .btn-nav:hover {
-    background-color: #f1f3f5;
+  background-color: #f1f3f5;
 }
 
 /* 今週・今月ボタン */
 .summary-filter .btn-today {
-    background-color: var(--color-primary);
-    color: #fff;
-    border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
 }
 
 .summary-filter .btn-today:hover {
-    opacity: 0.85;
-    background-color: var(--color-primary);
+  opacity: 0.85;
+  background-color: var(--color-primary);
 }
 
 .summary-info-bar {
@@ -340,4 +338,90 @@
   background-color: #fff2e8 !important;
   color: #d4380d !important;
   font-weight: bold;
+}
+
+/* =========================================
+   訓練全期間集計（月別マトリクス一覧）用スタイル
+   ========================================= */
+
+.total-matrix-scroll {
+  overflow-x: auto;
+  position: relative;
+  max-width: 100%;
+}
+
+.total-matrix-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  font-size: 0.85rem;
+}
+
+.total-matrix-table th,
+.total-matrix-table td {
+  padding: 6px 7px;
+  white-space: nowrap;
+}
+
+/* 2段目ヘッダーの縦書き表示 */
+.total-matrix-table th.vertical-th {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  height: 88px;
+  padding: 6px 4px;
+  vertical-align: middle;
+  letter-spacing: 1px;
+  font-weight: 600;
+}
+
+/* 左端固定列：出席番号 */
+.total-matrix-table .sticky-col-num {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 48px;
+  width: 48px;
+}
+
+/* 左端固定列：氏名 */
+.total-matrix-table .sticky-col-name {
+  position: sticky;
+  left: 48px;
+  z-index: 2;
+  min-width: 120px;
+}
+
+/* 固定列の背景色（スクロール時に後ろの文字が透けないようにする） */
+.total-matrix-table thead .sticky-col-num,
+.total-matrix-table thead .sticky-col-name {
+  background-color: #f1f5f9;
+  z-index: 3;
+}
+
+.total-matrix-table tbody .sticky-col-num,
+.total-matrix-table tbody .sticky-col-name {
+  background-color: #ffffff;
+}
+
+/* 1年次通算・全期間通算ヘッダーの色分け */
+.total-matrix-table th.prev-year-th {
+  background-color: #e2e8f0;
+}
+
+.total-matrix-table td.prev-year-cell {
+  background-color: #f8fafc;
+}
+
+.total-matrix-table th.total-summary-th {
+  background-color: #e0f2fe;
+}
+
+/* 未実施月（-）の薄色表示 */
+.total-matrix-table td.text-muted {
+  color: #cbd5e1;
+}
+
+/* 2段目ヘッダー先頭セルの二重ボーダー防止 */
+.total-matrix-table thead tr:nth-child(2) th:first-child {
+  border-left: none !important;
 }

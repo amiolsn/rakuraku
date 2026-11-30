@@ -112,7 +112,7 @@ function getJapaneseHolidays(int $year): array
 
     // 振替休日の判定
     $substitute_holidays = [];
-    foreach ($holidays as $date) {
+    foreach ($holidays as $date => $name) {
         if ((int)date('w', strtotime($date)) === 0) {
             $next_day = date('Y-m-d', strtotime('+1 day', strtotime($date)));
             while (isset($holidays[$next_day]) || isset($substitute_holidays[$next_day])) {

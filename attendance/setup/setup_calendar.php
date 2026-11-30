@@ -16,7 +16,11 @@ try {
     $set_range_holiday = function (PDO $pdo, string $start, string $end, string $desc) {
         $stmt = $pdo->prepare("
             UPDATE school_calendar
-            SET is_holiday = 1, max_period = 0, description = :desc
+            SET is_holiday = 1,
+                start_period = 0,
+                end_period = 0,
+                max_period = 0,
+                description = :desc
             WHERE calendar_date BETWEEN :start AND :end
         ");
         $stmt->execute([':desc' => $desc, ':start' => $start, ':end' => $end]);
@@ -34,7 +38,7 @@ try {
     $set_range_holiday($pdo, '2025-04-01', '2025-04-08', '春休み');
     $set_range_holiday($pdo, '2025-08-12', '2025-08-22', '夏休み');
     $set_range_holiday($pdo, '2025-09-25', '2025-09-30', '秋休み');
-    $set_range_holiday($pdo, '2025-12-26', '2026-01-06', '冬休み');
+    $set_range_holiday($pdo, '2025-12-26', '2026-01-05', '冬休み');
     $set_range_holiday($pdo, '2026-03-12', '2026-03-31', '春休み');
 
     setSpecialCalendarDate($pdo, '2025-04-09', true, 0, '入校式');
@@ -70,7 +74,7 @@ try {
 
     // 2-3. 運用中の変更（台風休校、8限振替、10/1授業日化)
     setSpecialCalendarDate($pdo, '2026-06-01', true, 0, '台風休校');
-    setSpecialCalendarDate($pdo, '2026-06-02', true, 0, '台風休校(午後再開・暫定全日休校)');
+    setSpecialCalendarDate($pdo, '2026-06-02', false, 0, '台風休校(午前休校・午後再開)', 0, 5, 7);
     setSpecialCalendarDate($pdo, '2026-06-26', true, 0, '台風休校');
     setSpecialCalendarDate($pdo, '2026-08-07', true, 0, '台風休校');
 
