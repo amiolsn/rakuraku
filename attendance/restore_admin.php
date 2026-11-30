@@ -1,6 +1,6 @@
 
 <?php
-// restore_teacher.php 教員再有効化API
+// restore_admin.php 管理者再有効化API
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';

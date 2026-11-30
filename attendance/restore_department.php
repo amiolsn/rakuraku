@@ -1,0 +1,80 @@
+
+<?php
+// restore_department.php 学科再有効化API
+header('Content-Type: application/json; charset=UTF-8');
+
+require_once 'db.php';
+require_once 'auth.php';
+
+// JSONレスポンスを返す共通関数
+function sendResponse($success, $message, $statusCode = 200)
+{
+    http_response_code($statusCode);
+
+    echo json_encode([
+        'success' => $success,
+        'message' => $message
+    ], JSON_UNESCAPED_UNICODE);
+
+    exit;
+}
+
+// POST以外は受け付けない
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    sendResponse(false, '不正なリクエストです。', 405);
+}
+
+// JSONデータを受信
+$data = json_decode(file_get_contents('php://input'), true);
+
+if (!is_array($data)) {
+    sendResponse(false, '送信データが不正です。', 400);
+}
+
+// 学科IDを取得
+$departmentId = $data['id'] ?? '';
+
+if (
+    (!is_string($departmentId) && !is_int($departmentId))
+    || !ctype_digit((string)$departmentId)
+    || (int)$departmentId <= 0
+) {
+    sendResponse(false, '学科番号が正しくありません。', 400);
+}
+
+try {
+
+    // 学科を再有効化
+    $sql = "
+        UPDATE department
+        SET is_active = 1
+        WHERE department_id = :department_id
+          AND is_active = 0
+    ";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        ':department_id' => $departmentId
+    ]);
+
+    // 更新対象がなかった場合
+    if ($stmt->rowCount() === 0) {
+        sendResponse(
+            false,
+            '対象の学科が見つからないか、すでに有効になっています。',
+            404
+        );
+    }
+
+    sendResponse(true, '学科を再有効化しました。');
+} catch (PDOException $e) {
+
+    error_log('学科再有効化エラー：' . $e->getMessage());
+
+    sendResponse(
+        false,
+        '学科の再有効化に失敗しました。',
+        500
+    );
+}

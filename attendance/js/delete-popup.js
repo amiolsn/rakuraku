@@ -283,3 +283,45 @@ async function restoreAdmin(teacherId) {
         alert(error.message || '通信エラーが発生しました。');
     }
 }
+
+//変更：学科の再有効化処理
+async function restoreDepartment(departmentId) {
+
+    if (!departmentId) {
+        alert('学科番号を取得できませんでした。');
+        return;
+    }
+
+    // 再有効化の確認
+    if (!confirm('この学科を再有効化しますか？')) {
+        return;
+    }
+
+    try {
+        // PHPに学科番号を送信
+        const response = await fetch('restore_department.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: departmentId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || '再有効化に失敗しました。');
+        }
+
+        alert('学科を再有効化しました。');
+
+        // 一覧を再読み込み
+        location.reload();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message || '通信エラーが発生しました。');
+    }
+}

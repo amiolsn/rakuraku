@@ -60,7 +60,8 @@ $department_id = $selected_department_id;
 // 学科管理の検索条件 //変更11/27
 $department_filters = [
     'department_number' => $_GET['department_id'] ?? '', //変更11/27
-    'department_id' => $_GET['department_filter_id'] ?? '' //変更11/27
+    'department_id' => $_GET['department_filter_id'] ?? '', //変更11/27
+    'is_active' => $_GET['is_active'] ?? ''
 ];
 
 $department_results = searchDepartments($pdo, null, $department_filters);

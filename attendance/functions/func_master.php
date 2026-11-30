@@ -312,12 +312,18 @@ function searchDepartments(PDO $pdo, ?int $department_id, array $filters = []): 
         SELECT
             d.department_id,
             d.user_id,
+            d.is_active,
             d.department_name
         FROM department d
         WHERE 1 = 1
     ";
 
     $params = [];
+
+    if (isset($filters['is_active']) && $filters['is_active'] !== '') {
+        $sql .= " AND d.is_active = ?";
+        $params[] = (int)$filters['is_active'];
+    }
 
     // 学科IDによる絞り込み
     if ($department_id !== null) {
