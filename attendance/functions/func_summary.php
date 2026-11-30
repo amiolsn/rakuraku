@@ -673,7 +673,7 @@ function getStudentTotalSummary(PDO $pdo, int $student_id): ?array
     // クラス全体の集計ロジックを再利用して計算の整合性を保つ
     $class_summary = getTotalAttendanceSummary($pdo, $dept_id, $grade);
 
-    foreach ($class_summary['student'] as $st_date) {
+    foreach ($class_summary['students'] as $st_date) {
         if ((int)$st_date['student_id'] === $student_id) {
             return [
                 'student'                 => $st_date,
