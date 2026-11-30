@@ -41,12 +41,12 @@ document.getElementById('delete-yes').addEventListener('click', () => {
 });
 
 async function deleteInfo(type, id) {
-    alert('削除ボタンが押されました！');
+    alert('無効化ボタンが押されました！');
     let recipient = '';
     let alertMsg = '';
 
     if (type === 'student') {
-        alert('生徒削除ボタンが押されました！');
+        // alert('生徒無効化ボタンが押されました！');
         console.log('生徒を削除：', id);
         //生徒情報の削除処理
         recipient = 'delete_student.php';
@@ -68,7 +68,7 @@ async function deleteInfo(type, id) {
         alertMsg = '学科';
     } else if (type === 'admin') {
         recipient = 'delete_admin.php';
-        alertMsg = '教員';
+        alertMsg = '管理者';
     } else {
         alert('削除対象が正しくありません。');
         return;
@@ -76,12 +76,12 @@ async function deleteInfo(type, id) {
 
     // IDが取得できているか確認
     if (!id) {
-        alert('削除対象のIDを取得できませんでした。');
+        alert('無効化対象のIDを取得できませんでした。');
         return;
     }
 
     try {
-        console.log('削除対象:', type);
+        console.log('無効化対象:', type);
         console.log('送信するID:', id);
 
         const response = await fetch(recipient, {
@@ -103,7 +103,7 @@ async function deleteInfo(type, id) {
             throw new Error(data.message || '保存に失敗しました。');
         }
 
-        alert(`${alertMsg}情報を削除しました。`);
+        alert(`${alertMsg}情報を無効化しました。`);
         location.reload();
 
     } catch (error) {
@@ -189,6 +189,91 @@ async function restoreSubject(subjectId) {
         }
 
         alert('科目を再有効化しました。');
+
+        // 一覧を再読み込み
+        location.reload();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message || '通信エラーが発生しました。');
+    }
+}
+
+//変更：生徒の再有効化処理
+async function restoreStudent(studentId) {
+
+    if (!studentId) {
+        alert('生徒IDを取得できませんでした。');
+        return;
+    }
+
+    // 再有効化の確認
+    if (!confirm('この生徒を在校に戻しますか？？')) {
+        return;
+    }
+
+    try {
+        // PHPに生徒番号を送信
+        const response = await fetch('restore_student.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: studentId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || '再在校化に失敗しました。');
+        }
+
+        alert('生徒を在校に戻しました。');
+
+        // 一覧を再読み込み
+        location.reload();
+
+    } catch (error) {
+        console.error(error);
+        alert(error.message || '通信エラーが発生しました。');
+    }
+}
+
+
+//変更：管理者の再有効化処理
+async function restoreAdmin(teacherId) {
+
+    if (!teacherId) {
+        alert('管理者の教員番号を取得できませんでした。');
+        return;
+    }
+
+    // 再有効化の確認
+    if (!confirm('この管理者を再有効化しますか？')) {
+        return;
+    }
+
+    try {
+        // PHPに教員番号を送信
+        const response = await fetch('restore_admin.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: teacherId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || '再有効化に失敗しました。');
+        }
+
+        alert('管理者を再有効化しました。');
 
         // 一覧を再読み込み
         location.reload();

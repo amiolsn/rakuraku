@@ -7,3 +7,6 @@ ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1;
 -- 科目テーブルにis_activeを追加
 ALTER TABLE subjects
 ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1;
+
+ALTER TABLE department
+ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1;

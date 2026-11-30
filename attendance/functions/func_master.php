@@ -11,7 +11,7 @@
  */
 
 // 指定学科の科目一覧を取得する
-function getSubjectsByDepartment(PDO $pdo, int $department_id): array
+function getSubjectsByDepartment(PDO $pdo, ?int $department_id): array
 {
     $stmt = $pdo->prepare("
         SELECT subject_id, subject_name, department_name
@@ -26,7 +26,7 @@ function getSubjectsByDepartment(PDO $pdo, int $department_id): array
 }
 
 // 教員一覧を取得
-function getTeachersByDepartment(PDO $pdo, int $department_id): array
+function getTeachersByDepartment(PDO $pdo, ?int $department_id): array
 {
     $stmt = $pdo->prepare("
         SELECT teacher_id, teacher_name, department_name
@@ -34,7 +34,6 @@ function getTeachersByDepartment(PDO $pdo, int $department_id): array
         JOIN department d 
             ON t.department_id = d.department_id
         WHERE d.department_id = ?
-        AND t.is_active = 1
         ORDER BY teacher_id ASC
     ");
     $stmt->execute([$department_id]);
@@ -42,7 +41,7 @@ function getTeachersByDepartment(PDO $pdo, int $department_id): array
 }
 
 // 修業年数の取得
-function getDepartmentYears(PDO $pdo, int $department_id): int
+function getDepartmentYears(PDO $pdo, ?int $department_id): int
 {
     $stmt = $pdo->prepare("
         SELECT MAX(grade) AS term
@@ -55,7 +54,7 @@ function getDepartmentYears(PDO $pdo, int $department_id): int
 }
 
 // 班一覧の取得
-function getStudentGroup(PDO $pdo, int $department_id): array
+function getStudentGroup(PDO $pdo, ?int $department_id): array
 {
     $stmt = $pdo->prepare("
         SELECT DISTINCT student_group
@@ -71,7 +70,7 @@ function getStudentGroup(PDO $pdo, int $department_id): array
 }
 
 // 学科IDから学科名を取得
-function getDepartmentName(PDO $pdo, int $department_id): string
+function getDepartmentName(PDO $pdo, ?int $department_id): string
 {
     $stmt = $pdo->prepare("
         SELECT department_name
@@ -92,7 +91,7 @@ function getDepartmentName(PDO $pdo, int $department_id): string
  * @return array
  */
 // 生徒一覧の取得
-function getAttendanceStudents(PDO $pdo, int $department_id, ?int $grade = null, ?string $group = null): array
+function getAttendanceStudents(PDO $pdo, ?int $department_id, ?int $grade = null, ?string $group = null): array
 {
     $sql = "
         SELECT
@@ -138,7 +137,7 @@ function getAttendanceStudents(PDO $pdo, int $department_id, ?int $grade = null,
  * @param  array $filters       検索条件連想配列[student_id, student_name, grade, student_group, status]
  * @return array
  */
-function searchStudents(PDO $pdo, int $department_id, array $filters = []): array
+function searchStudents(PDO $pdo, ?int $department_id, array $filters = []): array
 {
     $sql = "
         SELECT
@@ -151,10 +150,15 @@ function searchStudents(PDO $pdo, int $department_id, array $filters = []): arra
         FROM students s
         JOIN department d
             ON s.department_id = d.department_id
-        WHERE d.department_id = ?
-    ";
+        WHERE 1=1    "; //変更11/27
 
-    $params = [$department_id];
+    $params = []; //変更11/27
+
+    // 学科IDが指定されている場合だけ学科を絞り込む //追加11/27
+    if ($department_id !== null) {
+        $sql .= " AND d.department_id = ?";
+        $params[] = $department_id;
+    }
 
     // 学籍番号が検索欄に入力されている場合だけ条件を追加
     if (!empty($filters['student_id'])) {
@@ -172,7 +176,7 @@ function searchStudents(PDO $pdo, int $department_id, array $filters = []): arra
 
     // 学年が選択されている場合だけ条件を追加
     if (isset($filters['grade']) && $filters['grade'] !== '') {
-        $sql .= " AND grade = ?";
+        $sql .= " AND s.grade = ?";
         $params[] = (int)$filters['grade'];
     }
 
@@ -182,10 +186,10 @@ function searchStudents(PDO $pdo, int $department_id, array $filters = []): arra
         $params[] = $filters['student_group'];
     }
 
-    // 在校状況が選択されている場合だけ条件を追加
-    if ($filters['status'] !== '') {
+    // 在校状況が選択されている場合だけ条件を追加 
+    if (isset($filters['status']) && $filters['status'] !== '') {
         $sql .= " AND s.status = ?";
-        $params[] = $filters['status'];
+        $params[] = (int)$filters['status'];
     }
 
     $sql .= " ORDER BY s.student_id ASC";
@@ -197,7 +201,7 @@ function searchStudents(PDO $pdo, int $department_id, array $filters = []): arra
 }
 
 // 教員検索
-function searchTeachers(PDO $pdo, int $department_id, array $filters = []): array
+function searchTeachers(PDO $pdo, ?int $department_id, array $filters = []): array
 {
     $sql = "
         SELECT
@@ -208,14 +212,20 @@ function searchTeachers(PDO $pdo, int $department_id, array $filters = []): arra
         FROM teachers t
         JOIN department d
             ON t.department_id = d.department_id
-        WHERE d.department_id = ?
+        WHERE 1 = 1
         AND t.is_active = ?
     ";
 
     $params = [
-        $department_id,
-        $filters['teacher_status'] ?? '1'  //変更：初期値は有効
+        $filters['teacher_status'] ?? '1'  //変更11/27
     ];
+
+
+    // 学科IDが指定されている場合だけ学科を絞り込む //追加11/27
+    if ($department_id !== null) {
+        $sql .= " AND d.department_id = ?";
+        $params[] = $department_id;
+    }
 
     // 教員番号
     if (!empty($filters['teacher_id'])) {
@@ -223,10 +233,12 @@ function searchTeachers(PDO $pdo, int $department_id, array $filters = []): arra
         $params[] = '%' . $filters['teacher_id'] . '%';
     }
 
-    // 教員氏名
-    if (!empty($filters['teacher_name'])) {
-        $sql .= " AND t.teacher_name LIKE ?";
-        $params[] = '%' . $filters['teacher_name'] . '%';
+    // 教員氏名（半角・全角スペースを除去して検索） //変更11/27
+    if (isset($filters['teacher_name']) && $filters['teacher_name'] !== '') {
+        $sql .= " AND REPLACE(REPLACE(t.teacher_name, ' ', ''), '　', '') LIKE ?"; //変更11/27
+
+        $keyword = str_replace([' ', '　'], '', $filters['teacher_name']); //変更11/27
+        $params[] = '%' . $keyword . '%'; //変更11/27
     }
 
     $sql .= " ORDER BY t.teacher_id ASC";
@@ -238,25 +250,30 @@ function searchTeachers(PDO $pdo, int $department_id, array $filters = []): arra
 }
 
 // 科目検索
-function searchSubjects(PDO $pdo, int $department_id, array $filters = []): array
+function searchSubjects(PDO $pdo, ?int $department_id, array $filters = []): array
 {
     $sql = "
         SELECT
             s.subject_id,
             s.subject_name,
-            s.is_active, -- 変更：有効状態を取得
+            s.is_active, -- 有効状態を取得
             d.department_name
         FROM subjects s
         JOIN department d
             ON s.department_id = d.department_id
-        WHERE d.department_id = ?
-        AND s.is_active = ? -- 変更：状態を検索条件にする
+        WHERE 1 = 1
+        AND s.is_active = ? -- 状態を検索条件にする
     ";
 
     $params = [
-        $department_id,
-        $filters['subject_status'] ?? '1' // 変更
+        $filters['subject_status'] ?? '1' // 変更11/27
     ];
+
+    // 学科IDが指定されている場合だけ学科を絞り込む //追加11/27
+    if ($department_id !== null) {
+        $sql .= " AND d.department_id = ?";
+        $params[] = $department_id;
+    }
 
     // 科目番号が検索欄に入力されている場合だけ条件を追加
     if (!empty($filters['subject_id'])) {
@@ -265,9 +282,11 @@ function searchSubjects(PDO $pdo, int $department_id, array $filters = []): arra
     }
 
     // 科目名が検索欄に入力されている場合だけ条件を追加
-    if (!empty($filters['subject_name'])) { // 変更
-        $sql .= " AND s.subject_name LIKE ?";
-        $params[] = '%' . $filters['subject_name'] . '%';
+    if (isset($filters['subject_name']) && $filters['subject_name'] !== '') {
+        $sql .= " AND REPLACE(REPLACE(s.subject_name, ' ', ''), '　', '') LIKE ?"; //変更11/27
+
+        $keyword = str_replace([' ', '　'], '', $filters['subject_name']); //変更11/27
+        $params[] = '%' . $keyword . '%'; //変更11/27
     }
 
     $sql .= " ORDER BY s.subject_id ASC";
@@ -278,36 +297,44 @@ function searchSubjects(PDO $pdo, int $department_id, array $filters = []): arra
     return $stmt->fetchAll();
 }
 
+
 /**
  * 管理画面用の学科一覧・検索結果を取得する
  *
  * @param PDO $pdo
- * @param array $filters 検索条件連想配列[department_id, department_name]
+ * @param int|null $department_id 絞り込み用の学科ID
+ * @param array $filters 検索条件連想配列
  * @return array
  */
-function searchDepartments(PDO $pdo, array $filters = []): array
+function searchDepartments(PDO $pdo, ?int $department_id, array $filters = []): array
 {
     $sql = "
-SELECT
-d.department_id,
-d.user_id,
-d.department_name
-FROM department d
-WHERE 1 = 1
-";
+        SELECT
+            d.department_id,
+            d.user_id,
+            d.department_name
+        FROM department d
+        WHERE 1 = 1
+    ";
 
     $params = [];
 
-    // 学科番号が入力されている場合
-    if (isset($filters['department_id']) && $filters['department_id'] !== '') {
+    // 学科IDによる絞り込み
+    if ($department_id !== null) {
         $sql .= " AND d.department_id = ?";
-        $params[] = (int)$filters['department_id'];
+        $params[] = $department_id;
     }
 
-    // 学科名が入力されている場合
-    if (isset($filters['department_name']) && $filters['department_name'] !== '') {
-        $sql .= " AND d.department_name LIKE ?";
-        $params[] = '%' . $filters['department_name'] . '%';
+    // 学科番号による部分一致検索 //変更11/27
+    if (isset($filters['department_number']) && $filters['department_number'] !== '') {
+        $sql .= " AND CAST(d.department_id AS CHAR) LIKE ?"; //変更11/27
+        $params[] = '%' . $filters['department_number'] . '%'; //変更11/27
+    }
+
+    // 学科名による絞り込み（学科ID）
+    if (isset($filters['department_id']) && $filters['department_id'] !== '') { //変更11/27
+        $sql .= " AND d.department_id = ?"; //変更11/27
+        $params[] = (int)$filters['department_id']; //変更11/27
     }
 
     $sql .= " ORDER BY d.department_id ASC";
@@ -317,14 +344,14 @@ WHERE 1 = 1
 
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
-
 // 管理者検索
-function searchAdmins(PDO $pdo, array $filters = []): array
+function searchAdmins(PDO $pdo, ?int $department_id, array $filters = []): array
 {
     $sql = "
         SELECT
             t.teacher_id,
             t.teacher_name,
+            t.is_admin,
             u.login_id,
             d.department_name
         FROM teachers t
@@ -333,11 +360,17 @@ function searchAdmins(PDO $pdo, array $filters = []): array
         JOIN users u
             ON t.user_id = u.user_id
         WHERE u.usertype_id = 2
-        AND is_admin = 1
+        AND t.is_active = 1
     ";
 
     // SQLに渡すパラメータ
     $params = [];
+
+    // 管理者の表示状態で絞り込む //追加
+    if (isset($filters['admin_status']) && $filters['admin_status'] !== '') {
+        $sql .= " AND t.is_admin = ?";
+        $params[] = (int)$filters['admin_status'];
+    }
 
     // 教員番号
     if (isset($filters['teacher_id']) && $filters['teacher_id'] !== '') {
@@ -345,10 +378,10 @@ function searchAdmins(PDO $pdo, array $filters = []): array
         $params[] = '%' . $filters['teacher_id'] . '%';
     }
 
-    // 所属学科
-    if (isset($filters['department_name']) && $filters['department_name'] !== '') {
-        $sql .= " AND d.department_name = ?";
-        $params[] = $filters['department_name'];
+    // 所属学科//変更11/27
+    if ($department_id !== null) {
+        $sql .= " AND d.department_id = ?";
+        $params[] = $department_id;
     }
 
     // 教員氏名
