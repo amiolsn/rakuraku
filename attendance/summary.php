@@ -36,8 +36,8 @@ try {
         $target_month    = (!empty($_GET['month'])) ? $_GET['month'] : date('Y-m');
         $monthly_summary = getMonthlyAttendanceSummary($pdo, $department_id, $selected_grade, $target_month);
     } elseif ($active_tab === 'total') {
-        var_dump(__FILE__, isset($total_summary)); // ★この1行を一時追加
-        $total_summary = getTotalAttendanceSummary($pdo, $department_id, $selected_grade);
+        $view_grade    = (isset($_GET['view_grade']) && $_GET['view_grade'] !== '') ? (int)$_GET['view_grade'] : $selected_grade;
+        $total_summary = getTotalAttendanceSummary($pdo, $department_id, $selected_grade, $view_grade);
     }
 } catch (PDOException $e) {
     die('データ取得エラー: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
