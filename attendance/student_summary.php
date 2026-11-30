@@ -21,7 +21,7 @@ try {
 
     // 教員アクセス時、自学科以外の生徒は閲覧不可にする
     $is_admin = (!empty($_SESSION['user']['is_admin']) && (int)$_SESSION['user']['is_admin'] === 1);
-    if (!$is_student_user && !$is_admin && !$student_detail !== null) {
+    if (!$is_student_user && !$is_admin && $student_detail !== null) {
         $user_dept_id = (int)($_SESSION['user']['department_id'] ?? 0);
         if ($student_detail['department_id'] !== $user_dept_id) {
             $student_detail = null;
@@ -31,3 +31,51 @@ try {
 } catch (PDOException $e) {
     die('データ取得エラー: ' . htmlspecialchars($e -> getMessage(), ENT_QUOTES, 'UTF-8'));
 }
+?>
+
+<!DOCTYPE html>
+<html lang="ja">
+    <head>
+        <meta charset="UTF-8">
+        <title>らくらく出席簿 - 個人別勤怠推移表</title>
+        <link rel="stylesheet" href="css/style.css">
+        <link rel="stylesheet" href="css/summary.css">
+        <style>
+            @media print {
+                .app-header, .no-print {display: none !important;}
+                .student-detail-card { border: none !important; padding: 0 !important;}
+            }
+        </style>
+    </head>
+
+    <body>
+        <!-- 共通ヘッダー -->
+        <?php require_once 'components/header.php'; ?>
+
+        <div class="summary-container">
+            <div class="summary-header no-print" style="max-width: 820px; margin: 0 auto 16px auto;">
+                <h2>個人別勤怠推移表</h2>
+                <div style="display: flex; gap: 8px;">
+                    <?php if (!$is_student_user): ?>
+                        <?php $back_grade = $student_detail['grade'] ?? 1; ?>
+                        <a href="summary.php?tab=total&grade=<?= $back_grade ?>" class="btn-nav">◀ 全期間集計一覧へ戻る</a>
+                    <?php endif; ?>
+                    <?php if ($student_detail !== null): ?>
+                        <button type="button" class="btn-nav" onclick="window.print()">印刷する</button>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if ($student_detail === null): ?>
+                <div style="max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 32px; text-align: center;">
+                    <p>対象の生徒データが見つからないか、閲覧権限がありません。</p>
+                    <?php if (!$is_student_user): ?>
+                        <a href="summary.php?tab=total" class="btn-nav">集計画面へ戻る</a>
+                    <?php endif; ?>
+                </div>
+            <?php else: ?>
+                <?php include 'components/_student_attendance_detail.php'; ?>
+            <?php endif; ?>
+        </div>
+    </body>
+</html>
