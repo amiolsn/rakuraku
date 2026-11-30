@@ -40,7 +40,21 @@
         <table class="management-table search-table" id="department-table">
             <tr>
 
-                <td></td>
+                <td>
+                    <div class="form-group">
+                        <label for="is_active">表示状態</label>
+                        <select name="is_active" id="is_active" onchange="this.form.submit()">
+                            <option value="1"
+                                <?= ($_GET['is_active'] ?? '1') === '1' ? 'selected' : '' ?>>
+                                有効
+                            </option>
+                            <option value="0"
+                                <?= ($_GET['is_active'] ?? '1') === '0' ? 'selected' : '' ?>> <!-- 変更 -->
+                                無効
+                            </option>
+                        </select>
+                    </div>
+                </td>
                 <td>
                     <div class="form-group">
                         <label for="department_id">学科番号</label>
@@ -118,13 +132,19 @@
                         <!-- 編集・削除ボタン -->
                         <td class="table-actions">
                             <button class="edit-btn" onclick="toggleDepartmentEdit(this)">編集</button>
-                            <button
-                                type="button"
-                                class="delete-btn"
-                                data-type="department"
-                                data-id="<?= htmlspecialchars($dp['department_id'], ENT_QUOTES, 'UTF-8') ?>">
-                                削除
-                            </button>
+                            <?php if ((int)$dp['is_active'] === 1): ?>
+                                <!-- 有効な学科 -->
+                                <button type="button" class="delete-btn" data-type="department"
+                                    data-id="<?= htmlspecialchars($dp['department_id'], ENT_QUOTES, 'UTF-8') ?>">無効化</button>
+                            <?php else: ?>
+                                <!-- 変更：無効な科目には最有効化ボタンを配置 -->
+                                <button
+                                    type="button"
+                                    class="restore-btn"
+                                    data-type="department"
+                                    data-id="<?= htmlspecialchars($dp['department_id'], ENT_QUOTES, 'UTF-8') ?>"
+                                    onclick="restoreDepartment(this.dataset.id)">再有効化</button>
+                            <?php endif; ?>
                         </td>
 
                     </tr>
