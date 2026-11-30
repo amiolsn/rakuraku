@@ -1,6 +1,6 @@
 
 <?php
-// delete_admin.php 管理者権限の解除API
+// deactivate_admin.php 管理者アカウント無効化API
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
@@ -45,32 +45,28 @@ if ($teacherId === '') {
 }
 
 try {
-    // トランザクション開始
     $pdo->beginTransaction();
 
-    // 対象の管理者情報を取得
+    // 対象管理者を取得
     $sql = "
         SELECT teacher_id, user_id
         FROM teachers
         WHERE teacher_id = :teacher_id
           AND is_admin = 1
+          AND is_active = 1
         FOR UPDATE
     ";
 
     $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':teacher_id' => $teacherId
-    ]);
+    $stmt->execute([':teacher_id' => $teacherId]);
 
     $admin = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$admin) {
-        throw new Exception(
-            '対象の管理者が見つからないか、すでに管理者権限が解除されています。'
-        );
+        throw new Exception('対象の管理者が見つからないか、すでに無効化されています。');
     }
 
-    // 管理者権限を解除
+    // 管理者アカウントを無効化
     $sql = "
         UPDATE teachers
         SET is_admin = 0
@@ -78,40 +74,18 @@ try {
     ";
 
     $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':teacher_id' => $teacherId
-    ]);
+    $stmt->execute([':teacher_id' => $teacherId]);
 
-    // ユーザーアカウントを無効化
-    if ($admin['user_id'] !== null) {
-        $sql = "
-            UPDATE users
-            SET is_active = 0
-            WHERE user_id = :user_id
-        ";
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute([
-            ':user_id' => $admin['user_id']
-        ]);
-    }
-
-    // 更新を確定
     $pdo->commit();
 
-    sendResponse(true, '管理者権限を解除しました。');
+    sendResponse(true, '管理者アカウントを無効化しました。');
 } catch (Throwable $e) {
 
-    // エラー発生時は更新を取り消す
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
-    error_log('管理者権限解除エラー：' . $e->getMessage());
+    error_log('管理者無効化エラー：' . $e->getMessage());
 
-    sendResponse(
-        false,
-        '管理者権限の解除に失敗しました。',
-        500
-    );
+    sendResponse(false, '管理者の無効化に失敗しました。', 500);
 }

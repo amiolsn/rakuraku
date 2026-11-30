@@ -41,7 +41,21 @@
         <table class="management-table search-table" id="department-table">
             <tr>
 
-                <td></td>
+                <td>
+                    <div class="form-group">
+                        <label for="admin_status">表示状態</label>
+                        <select name="admin_status" id="admin_status" onchange="this.form.submit()">
+                            <option value="1"
+                                <?= ($_GET['admin_status'] ?? '1') === '1' ? 'selected' : '' ?>>
+                                有効
+                            </option>
+                            <option value="0"
+                                <?= ($_GET['admin_status'] ?? '1') === '0' ? 'selected' : '' ?>> <!-- 変更 -->
+                                無効
+                            </option>
+                        </select>
+                    </div>
+                </td>
                 <td>
                     <div class="form-group">
                         <label for="teacher_id">教員番号</label>
@@ -136,13 +150,24 @@
                         <!-- 編集・削除ボタン -->
                         <td class="table-actions">
                             <button class="edit-btn" onclick="toggleAdminEdit(this)">編集</button>
-                            <button
-                                type="button"
-                                class="delete-btn"
-                                data-type="admin"
-                                data-id="<?= htmlspecialchars($ad['teacher_id'], ENT_QUOTES, 'UTF-8') ?>">
-                                削除
-                            </button>
+                            <?php if ((int)$ad['is_admin'] === 1): ?>
+                                <button
+                                    type="button"
+                                    class="delete-btn"
+                                    data-type="admin"
+                                    data-id="<?= htmlspecialchars($ad['teacher_id'], ENT_QUOTES, 'UTF-8') ?>">
+                                    無効化
+                                </button>
+                            <?php else: ?>
+                                <button
+                                    type="button"
+                                    class="restore-btn"
+                                    data-type="admin"
+                                    data-id="<?= htmlspecialchars($ad['teacher_id'], ENT_QUOTES, 'UTF-8') ?>"
+                                    onclick="restoreAdmin(this.dataset.id)">
+                                    再有効化
+                                </button>
+                            <?php endif; ?>
                         </td>
 
                     </tr>

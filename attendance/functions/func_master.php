@@ -351,6 +351,7 @@ function searchAdmins(PDO $pdo, ?int $department_id, array $filters = []): array
         SELECT
             t.teacher_id,
             t.teacher_name,
+            t.is_admin,
             u.login_id,
             d.department_name
         FROM teachers t
@@ -359,11 +360,17 @@ function searchAdmins(PDO $pdo, ?int $department_id, array $filters = []): array
         JOIN users u
             ON t.user_id = u.user_id
         WHERE u.usertype_id = 2
-        AND is_admin = 1
+        AND t.is_active = 1
     ";
 
     // SQLに渡すパラメータ
     $params = [];
+
+    // 管理者の表示状態で絞り込む //追加
+    if (isset($filters['admin_status']) && $filters['admin_status'] !== '') {
+        $sql .= " AND t.is_admin = ?";
+        $params[] = (int)$filters['admin_status'];
+    }
 
     // 教員番号
     if (isset($filters['teacher_id']) && $filters['teacher_id'] !== '') {

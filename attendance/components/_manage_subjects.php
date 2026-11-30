@@ -33,10 +33,10 @@
 
                 <td>
                     <div class="form-group">
-                        <label for="subject_status">表示状態</label> <!-- 変更 -->
-                        <select name="subject_status" id="subject_status" onchange="this.form.submit()"> <!-- 変更 -->
+                        <label for="subject_status">表示状態</label>
+                        <select name="subject_status" id="subject_status" onchange="this.form.submit()">
                             <option value="1"
-                                <?= ($_GET['subject_status'] ?? '1') === '1' ? 'selected' : '' ?>> <!-- 変更 -->
+                                <?= ($_GET['subject_status'] ?? '1') === '1' ? 'selected' : '' ?>>
                                 有効
                             </option>
                             <option value="0"

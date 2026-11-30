@@ -10,10 +10,14 @@
 
 
 /**
- * CSVファイルを読み込み、UTF-8に変換した状態で返す
+ * ⓶CSVファイルを読み込み、UTF-8に変換した状態で返す
  *
  * UTF-8・UTF-8 BOM・Shift_JIS・Windows-31Jに対応
- *
+ *BOMとは？
+ *BOM（Byte Order Mark）は、ファイルの文字コードなどを示すために、ファイルの先頭に付けられる情報
+ *UTF-8 BOM付きのCSVでは、ファイルの先頭に次の3バイトが追加されている。
+ *最初の列名にBOMが含まれてしまう場合がある
+
  * @param string $tmpPath CSVファイルの一時保存先
  * @return resource UTF-8に変換されたCSVの読み込み用ハンドル
  */
@@ -35,7 +39,8 @@ function openCsvAsUtf8(string $tmpPath)
         $content = substr($content, 3);
     }
 
-    // 文字コードを判定
+    // 文字コードを判定　２種類を候補に
+    //対応する文字コードが判定できなければ false
     $encoding = mb_detect_encoding(
         $content,
         ['UTF-8', 'SJIS-win'],
@@ -58,6 +63,7 @@ function openCsvAsUtf8(string $tmpPath)
     }
 
     // メモリ上に一時的な読み込み用ファイルを作る
+    //php://temp  PHPの一時ストリーム r+ は読み込みと書き込みの両方を可能に
     $handle = fopen('php://temp', 'r+');
 
     if ($handle === false) {
@@ -80,8 +86,10 @@ function openCsvAsUtf8(string $tmpPath)
     return $handle;
 }
 
+//①CSVファイルを受け取る
 function getUploadedCsvPath(string $fieldName): string
 {
+    //$_FILES は、フォームからアップロードされたファイルの情報が格納されるPHPのスーパーグローバル変数
     if (
         !isset($_FILES[$fieldName]) ||
         $_FILES[$fieldName]['error'] !== UPLOAD_ERR_OK

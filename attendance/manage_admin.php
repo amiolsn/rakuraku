@@ -68,7 +68,8 @@ $department_results = searchDepartments($pdo, null, $department_filters);
 $admin_filters = [
     'teacher_id' => $_GET['teacher_id'] ?? '',
     'teacher_name' => $_GET['teacher_name'] ?? '',
-    'login_id' => $_GET['login_id'] ?? ''
+    'login_id' => $_GET['login_id'] ?? '',
+    'admin_status' => $_GET['admin_status'] ?? '1'
 ];
 
 // 管理者管理で検索条件が指定されているか //追加11/27
