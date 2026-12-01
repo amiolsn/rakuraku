@@ -21,6 +21,33 @@ try {
         exit;
     }
 
+    // ※ 実際の管理者判定用セッション項目に置き換える
+    $isLoggedInAdmin =
+        (int)($_SESSION['user']['is_admin'] ?? 0) === 1;
+
+    // 学科アカウントはログイン中の学科IDを使用する
+    // 管理者は登録対象の学科IDを指定する
+    if ($isLoggedInAdmin) {
+        $departmentId = $data['department_id'] ?? null;
+    } else {
+        $departmentId = $_SESSION['user']['department_id'] ?? null;
+    }
+
+
+    if (
+        $departmentId === null ||
+        !is_numeric($departmentId) ||
+        (int)$departmentId <= 0
+    ) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => '学科情報を取得できません。'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+
     //入力値を取得
     $teacherId = trim($data['teacher_id'] ?? '');
     $teacherName = trim($data['teacher_name'] ?? '');
@@ -50,9 +77,6 @@ try {
         exit;
     }
 
-    // ※ 実際の管理者判定用セッション項目に置き換える
-    $isLoggedInAdmin =
-        (int)($_SESSION['user']['is_admin'] ?? 0) === 1;
 
     // 学科アカウントから管理者は作成できない
     if (!$isLoggedInAdmin && $isAdmin === 1) {
@@ -65,27 +89,7 @@ try {
     }
 
 
-    // 学科アカウントはログイン中の学科IDを使用する
-    // 管理者は登録対象の学科IDを指定する
-    if ($isLoggedInAdmin) {
-        $departmentId = $data['department_id'] ?? null;
-    } else {
-        $departmentId = $_SESSION['user']['department_id'] ?? null;
-    }
 
-
-    if (
-        $departmentId === null ||
-        !is_numeric($departmentId) ||
-        (int)$departmentId <= 0
-    ) {
-        http_response_code(400);
-        echo json_encode([
-            'success' => false,
-            'message' => '学科情報を取得できません。'
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
 
 
 

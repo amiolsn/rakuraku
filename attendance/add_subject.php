@@ -21,6 +21,38 @@ try {
         exit;
     }
 
+
+
+    // ※ 実際の管理者判定用セッション項目に置き換える
+    $isLoggedInAdmin =
+        (int)($_SESSION['user']['is_admin'] ?? 0) === 1;
+
+    // 学科アカウントはログイン中の学科IDを使用する
+    // 管理者は登録対象の学科IDを指定する
+    if ($isLoggedInAdmin) {
+        $departmentId = $data['department_id'] ?? null;
+    } else {
+        $departmentId = $_SESSION['user']['department_id'] ?? null;
+    }
+
+
+    // 学科IDの確認 //追加
+    if (
+        $departmentId === null ||
+        $departmentId === '' ||
+        !ctype_digit((string)$departmentId) ||
+        (int)$departmentId <= 0
+    ) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => '学科を選択してください。'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $departmentId = (int)$departmentId;
+
     //入力値を取得
     $subjectId = trim($data['subject_id'] ?? '');
     $subjectName = trim($data['subject_name'] ?? '');
@@ -40,23 +72,6 @@ try {
         exit;
     }
 
-
-    $departmentId = $_SESSION['user']['department_id'] ?? null;
-
-
-
-    if (
-        $departmentId === null ||
-        !is_numeric($departmentId) ||
-        (int)$departmentId <= 0
-    ) {
-        http_response_code(400);
-        echo json_encode([
-            'success' => false,
-            'message' => '学科情報を取得できません。'
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
 
 
     //studentsへ登録

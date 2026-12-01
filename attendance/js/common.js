@@ -217,14 +217,28 @@ async function addData(button, config) {
     //登録項目を1つずつ取得する
     //for...of：配列の要素を1つずつ取り出して繰り返す。
     for (const field of config.addFields) {
+
         //入力欄を取得する
         //入力項目がラジオボタンかどうかによって処理を分岐
+        const popup = button.closest('.popup-wrapper');
+
         const element = field.radioName
             ? null
-            : document.getElementById(field.elementId);
+            : popup?.querySelector(`#${field.elementId}`);
+
+        //追加：学科選択欄の確認
+        if (field.key === 'department_id') {
+            console.log('学科選択欄:', element);
+            console.log('学科ID:', element?.value);
+        }
 
         //入力欄が存在するか確認する
         if (!field.radioName && !element) {
+
+            // 学科IDは学科アカウントでは入力欄が存在しないためスキップ //追加
+            if (field.key === 'department_id') {
+                continue;
+            }
             console.error(`入力欄が見つかりません: ${field.elementId}`);
             alert('入力フォームの設定に誤りがあります。');
             return;
@@ -233,7 +247,7 @@ async function addData(button, config) {
         let value;
 
         if (field.radioName) {
-            value = document.querySelector(
+            value = popup?.querySelector(
                 `input[name="${field.radioName}"]:checked`
             )?.value ?? '';
         } else {
@@ -267,7 +281,13 @@ async function addData(button, config) {
         data[field.key] = field.nullable && !value
             ? null
             : value;
+
+        //追加：送信データの確認
+        console.log('登録データ:', data);
     }
+
+    //追加：送信直前のデータ確認
+    console.log('送信直前のデータ:', JSON.stringify(data));
 
     button.disabled = true;
 

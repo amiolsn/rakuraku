@@ -21,6 +21,11 @@ const studentConfig = {
     addMessage: '生徒情報を新規登録しました。',
     addFields: [
         {
+            key: 'department_id',
+            elementId: 'department_id',
+            nullable: true
+        },
+        {
             key: 'student_id',
             elementId: 'student_id',
             required: true

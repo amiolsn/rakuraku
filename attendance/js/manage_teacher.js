@@ -11,6 +11,11 @@ const teacherConfig = {
     addMessage: '教員情報を新規登録しました。',
     addFields: [
         {
+            key: 'department_id',
+            elementId: 'department_id',
+            nullable: true
+        },
+        {
             key: 'teacher_id',
             elementId: 'teacher_id',
             required: true
