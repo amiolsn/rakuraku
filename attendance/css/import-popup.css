@@ -40,3 +40,49 @@
     cursor: pointer;
 }
 
+/* CSVポップアップ内のボタン共通 */
+#import-form button,
+#csv-file::file-selector-button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+/* 登録ボタン */
+#importing-btn {
+    background-color: var(--color-primary);
+    color: var(--color-bg-card);
+}
+
+/* キャンセルボタン */
+#import-cancel {
+    background-color: #E8DADD;
+    color: var(--color-primary);
+    border: 1px solid var(--color-border);
+}
+
+
+
+/* ファイル選択ボタン */
+#csv-file::file-selector-button {
+    background-color: var(--color-primary);
+    color: var(--color-bg-card);
+    margin-right: 8px;
+}
+
+/* 登録・ファイル選択ボタン */
+#importing-btn:hover,
+#csv-file::file-selector-button:hover {
+    background-color: #D98F9D;
+    color: var(--color-bg-card);
+}
+
+/* キャンセルボタン */
+#import-cancel:hover {
+    background-color: #DCC9CD;
+    color: var(--color-primary);
+}

@@ -63,7 +63,7 @@ try {
     die('データ取得エラー: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
 }
 //変更：学科ID確認用
-var_dump($_SESSION['user']['department_id']);
+// var_dump($_SESSION['user']['department_id']);
 
 ?>
 

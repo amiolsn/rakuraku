@@ -104,25 +104,24 @@ try {
 
     if ($isAdmin === 1) {
 
-        // 初期パスワード（仮）：生徒ごとにランダムに生成
-        $initialPassword = bin2hex(random_bytes(8));
-        $passwordHash = password_hash($initialPassword, PASSWORD_DEFAULT);
+        //変更：管理者共通の初期パスワード（平文で保存）
+        $initialPassword = 'password123';
 
-        //users.user_idはAUTO_INCREMENTで自動採番
         $stmtUser = $pdo->prepare("
-    INSERT into users
-        (usertype_id, login_id, password)
-    VALUES
-        (:usertype_id, :login_id, :password)
-");
+        INSERT INTO users
+            (usertype_id, login_id, password)
+        VALUES
+            (:usertype_id, :login_id, :password)
+    ");
 
         $stmtUser->execute([
-            ':usertype_id' => $userId,
+            //変更：管理者のユーザー種別ID
+            ':usertype_id' => 2,
             ':login_id' => $teacherId,
-            ':password' => $passwordHash
+            ':password' => $initialPassword
         ]);
 
-        //自動採番されたuser_idを取得
+        // 自動採番されたuser_idを取得
         $userId = $pdo->lastInsertId();
     }
 

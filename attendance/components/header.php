@@ -59,9 +59,9 @@ if (isset($_SESSION['user'])) {
                     ホーム
                 </a>
 
-                <a href="#" class="nav-elem <?= $currentPage === 'index.php' ? 'active' : '' ?>">
+                <!-- <a href="#" class="nav-elem <?= $currentPage === 'index.php' ? 'active' : '' ?>">
                     欠席登録・届け出管理
-                </a>
+                </a> -->
 
                 <a href="summary.php"
                     class="nav-elem <?= $currentPage === 'summary.php' ? 'active' : '' ?>">
@@ -73,28 +73,49 @@ if (isset($_SESSION['user'])) {
                     マスタ管理
                 </a>
 
-                <a href="account_settings.php"
-                    class="nav-elem <?= $currentPage === 'account_settings.php' ? 'active' : '' ?>">
-                    アカウント管理
-                </a>
                 <?php if (!empty($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === 1): ?>
                     <a href="manage_admin.php"
                         class="nav-elem <?= $currentPage === 'manage_admin.php' ? 'active' : '' ?> admin-link">
                         学科管理・管理者管理
                     </a>
-                    <a href="administrator_menu.php"
-                        class="nav-elem <?= $currentPage === 'administrator_menu.php' ? 'active' : '' ?> admin-link">
-                        管理者メニュー
+
+                    <a href="#" class="nav-elem <?= $currentPage === 'index.php' ? 'active' : '' ?>">
+                        欠席登録・届け出管理
                     </a>
+
+                    <a href="summary.php"
+                        class="nav-elem <?= $currentPage === 'summary.php' ? 'active' : '' ?>">
+                        集計
+                    </a>
+
+                    <a href="manage.php"
+                        class="nav-elem <?= $currentPage === 'manage.php' ? 'active' : '' ?>">
+                        マスタ管理
+                    </a>
+
+                    <a href="account_settings.php"
+                        class="nav-elem <?= $currentPage === 'account_settings.php' ? 'active' : '' ?>">
+                        アカウント管理
+                    </a>
+                    <?php if (!empty($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === 1): ?>
+                        <a href="manage_admin.php"
+                            class="nav-elem <?= $currentPage === 'manage_admin.php' ? 'active' : '' ?> admin-link">
+                            学科管理・管理者管理
+                        </a>
+                        <a href="administrator_menu.php"
+                            class="nav-elem <?= $currentPage === 'administrator_menu.php' ? 'active' : '' ?> admin-link">
+                            管理者メニュー
+                        </a>
+                    <?php endif; ?>
                 <?php endif; ?>
             <?php endif; ?>
         </nav>
 
         <!-- 右側：アカウント名表示＆ログアウト -->
         <div class="header-user-menu">
-            <span class="user-display-badge">
-                <?= htmlspecialchars($_SESSION['user']['user_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-            </span>
+            <a href="account_settings.php" class="user-display-badge"><span>
+                    <?= htmlspecialchars($_SESSION['user']['user_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                </span></a>
             <a href="logout.php" class="header-logout-btn">ログアウト</a>
         </div>
     <?php endif; ?>

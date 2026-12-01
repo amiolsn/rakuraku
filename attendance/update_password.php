@@ -1,59 +1,80 @@
 <?php
-// 共通設定の読込
 require_once 'db.php';
 require_once 'auth.php';
 require_once 'functions.php';
 
+//追加：JSON形式で返す
+header('Content-Type: application/json; charset=UTF-8');
+
 try {
-    //ユーザＩＤを取得してログインユーザーを特定する
     $userId = $_SESSION['user']['user_id'] ?? null;
 
-    //ユーザーIDが取得できなかったら
+    // ログイン確認
     if (!$userId) {
         http_response_code(401);
-        echo "<script>
-            alert('ユーザー情報を取得できませんでした。再度ログインしてください。');
-            location.href = 'login-input.php';
-        </script>";
+        echo json_encode([
+            'success' => false,
+            'message' => 'ユーザー情報を取得できませんでした。再度ログインしてください。'
+        ]);
         exit;
     }
 
-    //フォームから送信された新しいパスワードを取得する
+    // フォームから送信されたパスワードを取得
     $password = $_POST['new-password'] ?? '';
+    $currentPassword = $_POST['current-password'] ?? '';
 
-    //未入力の場合エラー？
-    if (empty($password)) {
-        echo "<script>
-            alert('パスワードを入力してください。');
-            history.back();
-        </script>";
+    // 未入力チェック
+    if (empty($currentPassword) || empty($password)) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => '現在のパスワードと新しいパスワードを入力してください。'
+        ]);
         exit;
     }
 
-    //パスワードを更新するためのSQLを組み立て
+    // 現在のパスワードをDBから取得
+    $stmtCheck = $pdo->prepare('
+        SELECT password
+        FROM users
+        WHERE user_id = :user_id
+    ');
+    $stmtCheck->execute([':user_id' => $userId]);
+    $user = $stmtCheck->fetch(PDO::FETCH_ASSOC);
+
+    // 現在のパスワードが正しいか確認
+    if (!$user || $user['password'] !== $currentPassword) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => '現在のパスワードが正しくありません。'
+        ]);
+        exit;
+    }
+
+    // 新しいパスワードに更新
     $stmtUser = $pdo->prepare('
         UPDATE users
         SET password = :password
         WHERE user_id = :user_id
     ');
-
-    //実行
     $stmtUser->execute([
         ':user_id' => $userId,
         ':password' => $password
     ]);
 
-    echo "<script>
-        alert('パスワードを変更しました。ログイン画面へ移動します。');
-        location.href = 'login-input.php';
-    </script>";
+    // 更新成功
+    echo json_encode([
+        'success' => true
+    ]);
     exit;
 } catch (PDOException $e) {
     error_log('パスワード変更エラー：' . $e->getMessage());
 
-    echo "<script>
-        alert('パスワードの変更に失敗しました。時間をおいて再度お試しください。');
-        history.back();
-    </script>";
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'パスワードの変更に失敗しました。時間をおいて再度お試しください。'
+    ]);
     exit;
 }

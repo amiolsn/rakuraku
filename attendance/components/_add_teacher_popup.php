@@ -23,9 +23,18 @@
 
                 <tbody>
                     <tr>
-                        <td><input type="text" id="teacher_id" name="teacher_id" data-input-type="number"
-                                inputmode="numeric" required></td>
-                        <td><input type="text" id="teacher_name" name="teacher_name" required></td>
+                        <td>
+                            <div class="input-with-note">
+                                <input type="text" id="teacher_id" name="teacher_id" data-input-type="number"
+                                    inputmode="numeric"
+                                    placeholder="例：1234"
+                                    required>
+                                <span class="tyuuigaki">※半角数字</span>
+                            </div>
+                        </td>
+
+                        <td><input type="text" id="teacher_name" name="teacher_name"
+                                placeholder="例：山田　太郎" required></td>
                         <td>
                             <?php if ($_SESSION['user']['is_admin'] === 1): ?>
                                 <!-- 管理者は学科を選択する //変更 -->

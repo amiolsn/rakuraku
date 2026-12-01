@@ -5,6 +5,9 @@ const subjectConfig = {
     idKey: 'subject_id',
     updateUrl: 'update_subject.php',
     updateMessage: '科目情報を更新しました。',
+    //編集時の氏名チェック
+    fullNameField: 'subject_name',
+
 
     // 新規登録の設定
     addUrl: 'add_subject.php',

@@ -15,13 +15,16 @@
                 <tbody>
                     <tr>
                         <td>
-                            <input
-                                type="text"
-                                id="department_id"
-                                name="department_id"
-                                data-input-type="number"
-                                inputmode="numeric"
-                                required>
+                            <div class="input-with-note">
+                                <input
+                                    type="text"
+                                    id="department_id"
+                                    name="department_id"
+                                    data-input-type="number"
+                                    inputmode="numeric"
+                                    required>
+                                <span class="tyuuigaki">※半角数字</span>
+                            </div>
                         </td>
 
                         <td>

@@ -96,7 +96,8 @@ try {
 
     // 初期パスワード（仮）：生徒ごとにランダムに生成
     $initialPassword = bin2hex(random_bytes(8));
-    $passwordHash = password_hash($initialPassword, PASSWORD_DEFAULT);
+    // $passwordHash = password_hash($initialPassword, PASSWORD_DEFAULT);
+    $passwordHash = 'password123';
 
     //usersとstudentsへの登録をまとめる
     $pdo->beginTransaction();
