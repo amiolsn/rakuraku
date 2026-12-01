@@ -54,9 +54,9 @@ if (isset($_SESSION['user'])) {
                 ホーム
             </a>
 
-            <a href="#" class="nav-elem <?= $currentPage === 'index.php' ? 'active' : '' ?>">
+            <!-- <a href="#" class="nav-elem <?= $currentPage === 'index.php' ? 'active' : '' ?>">
                 欠席登録・届け出管理
-            </a>
+            </a> -->
 
             <a href="summary.php"
                 class="nav-elem <?= $currentPage === 'summary.php' ? 'active' : '' ?>">

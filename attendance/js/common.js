@@ -170,7 +170,10 @@ async function saveData(button, config) {
         cancelEdit(button, config);
         return;
     }
-
+    //追加：氏名チェックの確認
+    console.log('fullNameField:', config.fullNameField);
+    console.log('changes:', changes);
+    console.log('氏名の変更値:', changes[config.fullNameField]);
 
     //氏名の入力形式をチェックする
     if (config.fullNameField && changes[config.fullNameField] !== undefined) {

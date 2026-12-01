@@ -5,6 +5,8 @@ const teacherConfig = {
     idKey: 'teacher_id',
     updateUrl: 'update_teacher.php',
     updateMessage: '教員情報を更新しました。',
+    //編集時の氏名チェック
+    fullNameField: 'teacher_name',
 
     // 新規登録の設定
     addUrl: 'add_teacher.php',

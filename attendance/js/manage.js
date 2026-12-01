@@ -5,6 +5,8 @@ const studentConfig = {
     idKey: 'student_id',
     updateUrl: 'update_student.php',
     updateMessage: '生徒情報を更新しました。',
+    //編集時の氏名チェック //変更
+    fullNameField: 'student_name',
 
     // 在校状況の設定
     statusField: 'status',
