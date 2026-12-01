@@ -13,7 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      SELECT 
         users.*, 
         usertype.usertype_name, 
-        COALESCE(teachers.department_id, department.department_id) AS department_id,
+        students.student_id,
+        COALESCE(teachers.department_id, department.department_id, students.department_id) AS department_id,
         COALESCE(teachers.teacher_name, department.department_name, students.student_name) AS user_name,
         teachers.is_admin
      FROM users 
@@ -40,24 +41,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($row) {
         $_SESSION['user'] = [
-            'user_id' => $row['user_id'],
-            'password' => $row['password'],
-            'usertype_id' => $row['usertype_id'],
+            'user_id'       => $row['user_id'],
+            'password'      => $row['password'],
+            'usertype_id'   => $row['usertype_id'],
             'usertype_name' => $row['usertype_name'],
-            'login_id' => $row['login_id'],
+            'login_id'      => $row['login_id'],
+            'student_id'    => $row['student_id'] !== null ? (int)$row['student_id'] : null,
             'department_id' => $row['department_id'],
-            'user_name' => $row['user_name'],
-            'is_admin' => (int)($row['is_admin'] ?? '0'),
+            'user_name'     => $row['user_name'],
+            'is_admin'      => (int)($row['is_admin'] ?? '0'),
         ];
 
         if ($row['usertype_id'] == 1 || $row['usertype_id'] == 2) {
             header('Location: input.php');
             exit;
         } elseif ($row['usertype_id'] == 3) {
-            echo '<script>
-            alert("生徒TOP画面はまだ作成されていません。");
-            location.href = "login-input.php";
-        </script>';
+            header('Location: student_summary.php');
             exit;
         }
     } else {
