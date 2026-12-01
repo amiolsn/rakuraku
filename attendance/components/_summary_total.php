@@ -31,7 +31,7 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
                     $fy_label = $enrollment_fy + ($g - 1);
                 $is_active    = ($view_grade === $g);
                 ?>
-                <a href="summary.php?tab=total&grade=<?= $selected_grade ?>&view_grade=<?= $g ?>" class="btn-nav" style=""<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none' : '' ?>>
+                <a href="summary.php?tab=total&grade=<?= $selected_grade ?>&view_grade=<?= $g ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none' : '' ?>">
                     <?= $g ?>年次 (<?= $fy_label ?>年度)
                 </a>
             <?php endfor; ?>
@@ -120,7 +120,7 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
                                     <?php $is_m_low = ($mb['rate'] < 80.0); ?>
                                         <td class="text-center"><?= $mb['present_h'] ?></td>
                                         <td class="text-center <?= $mb['absent_h'] > 0 ? 'text-absent' : '' ?>"><?= $mb['absent_h'] ?></td>
-                                        <td class="text-center border-day-end <?= $is_m_low ? 'alert-rate' : '' ?>"><?= number_format($mb['rate'], 1) ?></td>
+                                        <td class="text-center border-day-end <?= $is_m_low ? 'alert-rate' : '' ?>"><?= number_format($mb['rate'], 1) ?>%</td>
                                 <?php endif; ?>
                             <?php endforeach; ?>
 

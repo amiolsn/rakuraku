@@ -96,7 +96,7 @@ try {
                             $back_grade  = $student_detail['grade'] ?? 1;
                         $back_view_grade = $student_detail['view_grade'] ?? $back_grade;
                         ?>
-                        <a href="summary.php?tab=total&grade=<?= $back_grade ?>" class="btn-nav">◀ 一覧へ戻る</a>
+                        <a href="summary.php?tab=total&grade=<?= $back_grade ?>&view_grade=<?= $back_view_grade ?>" class="btn-nav">◀ 一覧へ戻る</a>
                     <?php endif; ?>
                     <?php if ($student_detail !== null): ?>
                         <button type="button" class="btn-nav" onclick="window.print()">印刷する</button>
@@ -119,7 +119,7 @@ try {
                         $is_active    = ($st_view_grade === $g);
                         $link_url     = $is_student_user
                             ? "student_summary.php?view_grade={$g}"
-                            : "student_summary.php?student_id={$student_id}$view_grade={$g}";
+                            : "student_summary.php?student_id={$student_id}&view_grade={$g}";
                         ?>
                         <a href="<?= $link_url ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none;' : '' ?>">
                             <?= $g ?>年次(<?= $fy_label ?>年度)

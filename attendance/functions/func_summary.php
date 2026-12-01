@@ -573,7 +573,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
             }
         } elseif (isset($target_fy_months[$ym])) {
             // 表示対象年度の各月（4月～3月）
-            $target_fy_months[$ym]['scheduled_h'] += $recorded_p_count;
+            $target_fy_months[$ym]['scheduled_h'] += $valid_p;
             if ($recorded_p_count > 0) {
                 $target_fy_months[$ym]['elapsed_h'] += $recorded_p_count;
                 $target_fy_months[$ym]['days'][] = [
@@ -600,7 +600,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
         foreach ($prev_years_days as $d_info) {
             $day_rec = $st_att[$d_info['date']] ?? [];
             for ($p = $d_info['start']; $p <= $d_info['end']; $p++) {
-                if (isset($day_rec[$p])) {
+                if (!isset($day_rec[$p])) {
                     continue;   // 出欠記録がなければ集計しない
                 }
                 if ($day_rec[$p] === 2) {
