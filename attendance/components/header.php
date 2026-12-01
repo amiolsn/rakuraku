@@ -68,10 +68,6 @@ if (isset($_SESSION['user'])) {
                 マスタ管理
             </a>
 
-            <a href="account_settings.php"
-                class="nav-elem <?= $currentPage === 'account_settings.php' ? 'active' : '' ?>">
-                アカウント管理
-            </a>
             <?php if (!empty($_SESSION['user']['is_admin']) && $_SESSION['user']['is_admin'] === 1): ?>
                 <a href="manage_admin.php"
                     class="nav-elem <?= $currentPage === 'manage_admin.php' ? 'active' : '' ?> admin-link">
@@ -82,13 +78,19 @@ if (isset($_SESSION['user'])) {
                     管理者メニュー
                 </a>
             <?php endif; ?>
+
+            <a href="account_settings.php"
+                class="nav-elem <?= $currentPage === 'account_settings.php' ? 'active' : '' ?>">
+                アカウント管理
+            </a>
+
         </nav>
 
         <!-- 右側：アカウント名表示＆ログアウト -->
         <div class="header-user-menu">
-            <span class="user-display-badge">
-                <?= htmlspecialchars($_SESSION['user']['user_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-            </span>
+            <a href="account_settings.php" class="user-display-badge"><span>
+                    <?= htmlspecialchars($_SESSION['user']['user_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>
+                </span></a>
             <a href="logout.php" class="header-logout-btn">ログアウト</a>
         </div>
     <?php endif; ?>

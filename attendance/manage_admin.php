@@ -151,6 +151,7 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
 
     <script src="js/common.js" defer></script>
     <script src="js/manage_department.js" defer></script>
+    <script src="js/manage_teacher.js" defer></script>
     <script src="js/manage_admin.js" defer></script>
     <script src="js/tab.js" defer></script>
     <script src="js/delete-popup.js" defer></script>

@@ -24,18 +24,7 @@ require_once 'functions.php';
                 （<?= ['日', '月', '火', '水', '木', '金', '土'][date('w')] ?>）
             </span>
 
-            <svg xmlns="http://www.w3.org/2000/svg"
-                width="24" height="24"
-                viewBox="0 0 24 24"
-                fill="none" stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round">
-                <rect x="3" y="5" width="18" height="16" rx="2" />
-                <line x1="16" y1="3" x2="16" y2="7" />
-                <line x1="8" y1="3" x2="8" y2="7" />
-                <line x1="3" y1="11" x2="21" y2="11" />
-            </svg>
+
         </div>
         <main>
             <div id="title-flex">
@@ -74,7 +63,11 @@ require_once 'functions.php';
                         <div class="info-group">
                             <label>所属学科</label>
                             <p class="info-value">
-                                <?= htmlspecialchars($_SESSION['user']['department_id'], ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars(
+                                    $_SESSION['user']['department_name'] ?? '所属なし',
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>
                             </p>
                         </div>
                     </div>
@@ -83,7 +76,19 @@ require_once 'functions.php';
                     <div class="password-section">
                         <p class="section-title">パスワード変更</p>
 
+
+
                         <div class="new-password">
+
+                            <!--追加：現在のパスワード-->
+                            <label for="current-password">現在のパスワード</label>
+                            <input
+                                type="password"
+                                id="current-password"
+                                name="current-password"
+                                required>
+                            <p id="current-password-message"></p>
+
                             <label for="new-password">新しいパスワード</label>
                             <input
                                 type="password"

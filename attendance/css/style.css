@@ -98,6 +98,7 @@ a.logo-wrapper {
   font-size: 0.9rem;
   font-weight: 500;
   color: #495057;
+  text-decoration-line: none;
 }
 
 /* ログアウトボタン */
@@ -539,3 +540,5 @@ td.is-closed-period .radio-group label:hover {
   border-color: #dcdfe4;
   cursor: default;
 }
+
+

@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         users.*, 
         usertype.usertype_name, 
         COALESCE(teachers.department_id, department.department_id) AS department_id,
+        department.department_name AS department_name,
         COALESCE(teachers.teacher_name, department.department_name, students.student_name) AS user_name,
         teachers.is_admin
      FROM users 
@@ -46,6 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'usertype_name' => $row['usertype_name'],
             'login_id' => $row['login_id'],
             'department_id' => $row['department_id'],
+            'department_name' => $row['department_name'],
             'user_name' => $row['user_name'],
             'is_admin' => (int)($row['is_admin'] ?? '0'),
         ];

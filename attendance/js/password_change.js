@@ -1,6 +1,8 @@
 const passwordBtn = document.querySelector('.password-btn');
 const newPasswordInput = document.querySelector('.new-password');
 const passwordForm = document.querySelector('.update-password');
+const currentPasswordInput = document.querySelector('#current-password');
+const currentPasswordMessage = document.querySelector('#current-password-message');
 
 // 変更ボタンをクリックしたとき
 passwordBtn.addEventListener('click', (event) => {
@@ -39,7 +41,15 @@ passwordBtn.addEventListener('click', (event) => {
         newPasswordInput.style.display = 'none';
 
         // 入力内容をクリア
-        newPasswordInput.value = '';
+        currentPasswordInput.value = '';
+        newPassword.value = '';
+        confirmPassword.value = '';
+
+        // エラーメッセージをクリア
+        currentPasswordMessage.textContent = '';
+        currentPasswordMessage.className = '';
+        passwordMessage.textContent = '';
+        passwordMessage.className = '';
 
         // 作成したボタンを削除
         submitBtn.remove();
@@ -47,6 +57,12 @@ passwordBtn.addEventListener('click', (event) => {
 
         // 元のボタンを再表示
         passwordBtn.style.display = 'block';
+    });
+
+    //追加：現在のパスワードを入力し直したらエラーを消す
+    currentPasswordInput.addEventListener('input', () => {
+        currentPasswordMessage.textContent = '';
+        currentPasswordMessage.className = '';
     });
 
 });
@@ -85,3 +101,42 @@ function checkPassword() {
 //inputイベントは入力内容が変更されるたびに発生する
 newPassword.addEventListener('input', checkPassword);
 confirmPassword.addEventListener('input', checkPassword);
+
+
+//追加：パスワード変更フォームの送信処理
+passwordForm.addEventListener('submit', async (event) => {
+
+    // 通常のフォーム送信を防ぐ
+    event.preventDefault();
+
+    // メッセージをリセット
+    currentPasswordMessage.textContent = '';
+    currentPasswordMessage.className = '';
+
+    try {
+        // PHPへフォームの内容を送信
+        const response = await fetch(passwordForm.action, {
+            method: 'POST',
+            body: new FormData(passwordForm)
+        });
+
+        // PHPから返されたJSONを取得
+        const result = await response.json();
+
+        // 変更に失敗した場合
+        if (!response.ok || !result.success) {
+            currentPasswordMessage.textContent = result.message;
+            currentPasswordMessage.className = 'password-error';
+            return;
+        }
+
+        // 変更に成功した場合
+        alert('パスワードを変更しました。ログイン画面へ移動します。');
+        location.href = 'login-input.php';
+
+    } catch (error) {
+        console.error('パスワード変更エラー:', error);
+        currentPasswordMessage.textContent = '通信に失敗しました。もう一度お試しください。';
+        currentPasswordMessage.className = 'password-error';
+    }
+});

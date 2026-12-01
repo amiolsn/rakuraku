@@ -23,9 +23,17 @@
 
                 <tbody>
                     <tr>
-                        <td><input type="text" id="subject_id" name="subject_id" data-input-type="number"
-                                inputmode="numeric" required></td>
-                        <td><input type="text" id="subject_name" name="subject_name" required></td>
+                        <td>
+                            <div class="input-with-note">
+                                <input type="text" id="subject_id" name="subject_id" data-input-type="number"
+                                    inputmode="numeric"
+                                    placeholder="例：1234" required>
+                                <span class="tyuuigaki">※半角数字</span>
+                            </div>
+                        </td>
+                        <td><input type="text" id="subject_name" name="subject_name"
+
+                                required></td>
                         <td>
                             <?php if ($_SESSION['user']['is_admin'] === 1): ?>
                                 <!-- 管理者は学科を選択する //変更 -->

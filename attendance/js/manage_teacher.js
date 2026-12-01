@@ -45,3 +45,37 @@ function addTeacher(button) {
 //     document.querySelector('.clear-btn')
 //         ?.addEventListener('click', clearSearch);
 // });
+
+
+//追加：管理者の新規登録設定
+const adminTeacherConfig = {
+    addUrl: 'add_teacher.php',
+    addMessage: '管理者を新規登録しました。',
+    addFields: [
+        {
+            key: 'department_id',
+            elementId: 'admin_department_id',
+            required: true
+        },
+        {
+            key: 'teacher_id',
+            elementId: 'admin_teacher_id',
+            required: true
+        },
+        {
+            key: 'teacher_name',
+            elementId: 'admin_teacher_name',
+            required: true
+        },
+        {
+            key: 'is_admin',
+            elementId: 'admin_is_admin',
+            required: true
+        }
+    ]
+};
+
+//追加：管理者の新規登録
+function addAdminTeacher(button) {
+    return addData(button, adminTeacherConfig);
+}

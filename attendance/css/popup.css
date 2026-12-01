@@ -161,3 +161,26 @@
 
 
 
+.popup-inside {
+    transform: translateY(-15vh);
+}
+
+/* 注意書き付き入力欄 */
+.input-with-note {
+    position: relative;
+    display: flex;
+    justify-content: center;
+}
+
+.input-with-note input {
+    width: 100%;
+}
+
+.tyuuigaki {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    font-size: 12px;
+    color: #777;
+    white-space: nowrap;
+}
