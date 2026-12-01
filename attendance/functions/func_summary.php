@@ -385,21 +385,29 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
 /**
  * 訓練全期間集計データを取得する（クラス通算一覧 + 個人別集計推移）
  *
- * @param  PDO   $pdo
- * @param  int   $department_id
- * @param  int   $grade
+ * @param  PDO      $pdo
+ * @param  int      $department_id
+ * @param  int      $grade         現在の学年
+ * @param  int|null $view_grade    表示対象の年次（未指定時は現在の学年）
  * @return array
  */
-function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): array
+function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?int $view_grade = null): array
 {
     $today         = date('Y-m-d');
     $current_fy    = getSchoolYear($today);
     $enrollment_fy = $current_fy - ($grade - 1);
 
-    $training_start = "{$enrollment_fy}-04-01";
-    $fy_end         = ($current_fy + 1). "-03-31";  // 当該年度の3月31日まで（予定訓練数算出）
+    // 表示対象の年次を確定（1～現在の学年の範囲に収める）
+    $target_grade = ($view_grade !== null && $view_grade >= 1 && $view_grade <= $grade)
+        ? $view_grade
+        : $grade;
+    $target_fy = $enrollment_fy + ($target_grade - 1);
 
-    // 入校年度4月1日 ～ 当該年度3月31日までのカレンダーを取得
+    $training_start = "{$enrollment_fy}-04-01";
+    $fy_end         = ($target_fy + 1). "-03-31";  // 表示対象年度の3月31日まで（予定訓練数算出）
+    $att_end_date   = ($fy_end < $today) ? $fy_end : $today;
+
+    // 入校年度4月1日 ～ 表示対象年度3月31日までのカレンダーを取得
     $cal_stmt = $pdo -> prepare("
         SELECT
             calendar_date,
@@ -430,9 +438,9 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
 
     // 対象生徒一覧
     $students      = getAttendanceStudents($pdo, $department_id, $grade);
-    $absence_limit = getAbsenceLimitHours($pdo, $department_id, $grade);
+    $absence_limit = getAbsenceLimitHours($pdo, $department_id, $target_grade);
 
-    // 入校日 ～ 本日までの出欠データ取得
+    // 入校日 ～ 表示対象年度の終了日までの出欠データ取得
     $att_stmt = $pdo -> prepare("
         SELECT
             student_id,
@@ -440,11 +448,11 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
             period,
             attendance_status_id
         FROM attendance
-        WHERE attendance_date BETWEEN :start_date AND :today
+        WHERE attendance_date BETWEEN :start_date AND :end_date
     ");
     $att_stmt -> execute([
-        ':start_date' => $training_start,
-        ':today'      => $today,
+        ':start_date'    => $training_start,
+        ':end_date'      => $att_end_date,
     ]);
     $attendance_rows = $att_stmt -> fetchAll(PDO::FETCH_ASSOC);
 
@@ -453,17 +461,17 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
         $att_map[$row['student_id']][$row['attendance_date']][$row['period']] = (int)$row['attendance_status_id'];
     }
 
-    // カレンダーを「前年度まで（1年次など）」と「今年度（4月～3月の各月）」に整理
-    $prev_years_days      = [];  // 昨年3月31日までの有効授業日
-    $prev_years_scheduled = 0;  // 昨年までの実施済み訓練時数
-    $current_fy_months    = [];
+    // カレンダーを「前年度まで」と「表示対象年度（4月～3月の各月）」に整理
+    $prev_years_days      = [];
+    $prev_years_scheduled = 0;
+    $target_fy_months     = [];
 
     // 今年度4月～3月の12か月分を初期化
     for ($m_offset = 0; $m_offset < 12; $m_offset++) {
-        $m_ts                   = strtotime("+{$m_offset} months", strtotime("{$current_fy}-04-01"));
+        $m_ts                   = strtotime("+{$m_offset} months", strtotime("{$target_fy}-04-01"));
         $ym                     = date('Y-m', $m_ts);
         $m_num                  = (int)date('n', $m_ts);
-        $current_fy_months[$ym] = [
+        $target_fy_months[$ym]  = [
             'ym'          => $ym,
             'label'       => "{$m_num}月",
             'scheduled_h' => 0,
@@ -485,7 +493,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
         }
 
         $valid_p = $end_p - $start_p + 1;
-        $is_past = ($c_date <= $today);
+        $is_past = ($c_date <= $att_end_date);
         $c_fy    = getSchoolYear($c_date);
         $ym      = substr($c_date, 0, 7);
 
@@ -494,7 +502,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
             $total_elapsed_periods += $valid_p;
         }
 
-        if ($c_fy < $current_fy) {
+        if ($c_fy < $target_fy) {
             // 過去の学年
             if ($is_past) {
                 $prev_years_scheduled += $valid_p;
@@ -504,12 +512,12 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
                     'end'   => $end_p,
                 ];
             }
-        } elseif (isset($current_fy_months[$ym])) {
+        } elseif (isset($target_fy_months[$ym])) {
             // 今年度の各月（4月～3月）
-            $current_fy_months[$ym]['scheduled_h'] += $valid_p;
+            $target_fy_months[$ym]['scheduled_h'] += $valid_p;
             if ($is_past) {
-                $current_fy_months[$ym]['elapsed_h'] += $valid_p;
-                $current_fy_months[$ym]['days'][] = [
+                $target_fy_months[$ym]['elapsed_h'] += $valid_p;
+                $target_fy_months[$ym]['days'][] = [
                     'date'  => $c_date,
                     'start' => $start_p,
                     'end'   => $end_p,
@@ -545,14 +553,14 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
             ? round(($prev_present_h / $prev_years_scheduled) * 100, 1)
             : 100.0;
 
-        // 今年度の月別推移と累積欠席の算出
+        // 表示対象年度の月別推移と累積欠席の算出
         $running_absent_h  = $prev_absent_h; // 1年次の欠席時間を初期値として引き継ぐ
         $curr_fy_present_h = 0;
         $curr_fy_absent_h  = 0;
         $curr_fy_elapsed_h = 0;
         $monthly_breakdown = [];
 
-        foreach ($current_fy_months as $ym => $m_info) {
+        foreach ($target_fy_months as $ym => $m_info) {
             $m_present = 0;
             $m_absent  = 0;
 
@@ -590,7 +598,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
             ];
         }
 
-        // 全期間通算
+        // 表示年次時点までの通算
         $total_present_h = $prev_present_h + $curr_fy_present_h;
         $total_absent_h  = $prev_absent_h + $curr_fy_absent_h;
         $total_rate      = ($total_elapsed_periods > 0)
@@ -635,7 +643,9 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
 
     return [
         'grade'                    => $grade,
+        'view_grade'               => $target_grade,
         'enrollment_fy'            => $enrollment_fy,
+        'target_fy'                => $target_fy,
         'current_fy'               => $current_fy,
         'absence_limit'            => $absence_limit,
         'total_elapsed_periods'    => $total_elapsed_periods,
@@ -651,9 +661,10 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade): ar
  *
  * @param  PDO        $pdo
  * @param  int        $student_id
+ * @param  int|null   $view_grade
  * @return array|null
  */
-function getStudentTotalSummary(PDO $pdo, int $student_id): ?array
+function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = null): ?array
 {
     $stmt = $pdo -> prepare("
         SELECT student_id, student_name, department_id, grade
@@ -671,13 +682,16 @@ function getStudentTotalSummary(PDO $pdo, int $student_id): ?array
     $grade   = (int)$student['grade'];
 
     // クラス全体の集計ロジックを再利用して計算の整合性を保つ
-    $class_summary = getTotalAttendanceSummary($pdo, $dept_id, $grade);
+    $class_summary = getTotalAttendanceSummary($pdo, $dept_id, $grade, $view_grade);
 
     foreach ($class_summary['students'] as $st_date) {
         if ((int)$st_date['student_id'] === $student_id) {
             return [
                 'student'                 => $st_date,
                 'grade'                   => $grade,
+                'view_grade'              => $class_summary['view_grade'],
+                'target_fy'               => $class_summary['target_fy'],
+                'enrollment_fy'           => $class_summary['enrollment_fy'],
                 'department_id'           => $dept_id,
                 'absence_limit'           => $class_summary['absence_limit'],
                 'total_elapsed_periods'   => $class_summary['total_elapsed_periods'],
