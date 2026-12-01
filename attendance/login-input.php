@@ -13,7 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      SELECT 
         users.*, 
         usertype.usertype_name, 
-        COALESCE(teachers.department_id, department.department_id) AS department_id,
+        students.student_id,
+        COALESCE(teachers.department_id, department.department_id, students.department_id) AS department_id,
         department.department_name AS department_name,
         COALESCE(teachers.teacher_name, department.department_name, students.student_name) AS user_name,
         teachers.is_admin
