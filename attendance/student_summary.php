@@ -17,7 +17,8 @@ try {
         $student_id = isset($_GET['student_id']) ? (int)$_GET['student_id'] : 0;
     }
 
-    $student_detail = ($student_id > 0) ? getStudentTotalSummary($pdo, $student_id) : null;
+    $view_grade     = (isset($_GET['view_grade']) && $_GET['view_grade'] !== '') ? (int)$_GET['view_grade'] : null;
+    $student_detail = ($student_id > 0) ? getStudentTotalSummary($pdo, $student_id, $view_grade) : null;
 
     // 教員アクセス時、自学科以外の生徒は閲覧不可にする
     $is_admin = (!empty($_SESSION['user']['is_admin']) && (int)$_SESSION['user']['is_admin'] === 1);
@@ -87,18 +88,45 @@ try {
         <?php require_once 'components/header.php'; ?>
 
         <div class="summary-container">
-            <div class="summary-header no-print" style="max-width: 820px; margin: 0 auto 16px auto;">
+            <div class="summary-header no-print" style="max-width: 820px; margin: 0 auto 12px auto;">
                 <h2>個人別勤怠推移表</h2>
                 <div style="display: flex; gap: 8px;">
                     <?php if (!$is_student_user): ?>
-                        <?php $back_grade = $student_detail['grade'] ?? 1; ?>
-                        <a href="summary.php?tab=total&grade=<?= $back_grade ?>" class="btn-nav">◀ 全期間集計一覧へ戻る</a>
+                        <?php
+                            $back_grade  = $student_detail['grade'] ?? 1;
+                        $back_view_grade = $student_detail['view_grade'] ?? $back_grade;
+                        ?>
+                        <a href="summary.php?tab=total&grade=<?= $back_grade ?>" class="btn-nav">◀ 一覧へ戻る</a>
                     <?php endif; ?>
                     <?php if ($student_detail !== null): ?>
                         <button type="button" class="btn-nav" onclick="window.print()">印刷する</button>
                     <?php endif; ?>
                 </div>
             </div>
+
+            <!-- 2年生以上の場合は個人画面でも年次切り替え表示（印刷時は非表示） -->
+            <?php if ($student_detail !== null && $student_detail['grade'] >= 2): ?>
+                <?php
+                    $st_grade  = $student_detail['grade'];
+                $st_view_grade = $student_detail['view_grade'];
+                $st_enroll_fy  = $student_detail['enrollment_fy'];
+                ?>
+                <div class="no-print" style="max-width: 820px; margin: 0 auto 12px auto; display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 0.9rem; font-weight: bold; color: #334155;">表示年次:</span>
+                    <?php for ($g = 1; $g <= $st_grade; $g++): ?>
+                        <?php
+                            $fy_label = $st_enroll_fy + ($g - 1);
+                        $is_active    = ($st_view_grade === $g);
+                        $link_url     = $is_student_user
+                            ? "student_summary.php?view_grade={$g}"
+                            : "student_summary.php?student_id={$student_id}$view_grade={$g}";
+                        ?>
+                        <a href="<?= $link_url ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none;' : '' ?>">
+                            <?= $g ?>年次(<?= $fy_label ?>年度)
+                        </a>
+                    <?php endfor; ?>
+                </div>
+            <?php endif; ?>
 
             <?php if ($student_detail === null): ?>
                 <div style="max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 32px; text-align: center;">
