@@ -173,53 +173,24 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
         $merged_calendar[$row['calendar_date']] = $row;
     }
 
-    // 有効な授業日のみを抽出し、有効コマ数(end_period-start_period + 1)を算出
-    $calendar_records           = []; // 入校～対象日までの全有効授業日
-    $monthly_days               = []; // 当月の有効授業日
-    $month_total_periods        = 0;  // 当月の総授業時間数
-    $cumulative_total_periods   = 0;  // 通算の総授業時間数
-
-    foreach ($merged_calendar as $c_date => $cal) {
-        $is_holiday = (int)$cal['is_holiday'];
-        $start_p    = (int)$cal['start_period'];
-        $end_p      = (int)$cal['end_period'];
-
-        // 休校日や有効時限がない日はスキップ
-        if ($is_holiday === 1 || $start_p <= 0 || $end_p < $start_p) {
-            continue;
-        }
-
-        $valid_periods = $end_p - $start_p + 1;
-
-        $calendar_records[] = [
-            'calendar_date' => $c_date,
-            'start_period'  => $start_p,
-            'end_period'    => $end_p,
-        ];
-        $cumulative_total_periods += $valid_periods;
-
-        // 当月分のみ抽出
-        if ($c_date >= $start_date && $c_date <= $end_date) {
-            $monthly_days[$c_date] = [
-                'start' => $start_p,
-                'end'   => $end_p,
-            ];
-            $month_total_periods += $valid_periods;
-        }
-    }
-
     // 対象生徒一覧の取得
     $students = getAttendanceStudents($pdo, $department_id, $grade);
     if (empty($students)) {
         return [
             'students'                   => [],
-            'month_total_periods'        => $month_total_periods,
-            'cumulative_total_periods'   => $cumulative_total_periods,
+            'month_total_periods'        => 0,
+            'cumulative_total_periods'   => 0,
             'class_avg_month'            => 0.0,
             'class_avg_cumul'            => 0.0,
             'target_grade'               => $target_grade,
             'absence_limit'              => getAbsenceLimitHours($pdo, $department_id, $target_grade),
         ];
+    }
+
+    // 対象クラスの生徒IDマップを作成（他学年/他学科の記録と区別するため）
+    $target_student_ids = [];
+    foreach ($students as $st) {
+        $target_student_ids[(int)$st['student_id']] = true;
     }
 
     // 入校日～対象終了日までの出欠レコードを一括取得
@@ -241,10 +212,63 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
     ]);
     $attendance_rows = $att_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // 出欠レコードをマッピング
-    $att_map = [];
+    // 出欠レコードをマッピング & 対象クラスの記録済み日・時限を把握
+    $att_map          = [];
+    $recorded_periods = [];
+
     foreach ($attendance_rows as $row) {
-        $att_map[$row['student_id']][$row['attendance_date']][$row['period']] = (int)$row['attendance_status_id'];
+        $s_id = (int)$row['student_id'];
+
+        $dt = $row['attendance_date'];
+        $pr = (int)$row['period'];
+
+        $att_map[$s_id][$dt][$pr] = (int)$row['attendance_status_id'];
+
+        if (isset($target_student_ids[$s_id])) {
+            $recorded_periods[$dt][$pr] = true;
+        }
+    }
+
+    // 有効な授業日のみを抽出し、有効コマ数(end_period-start_period + 1)を算出
+    $calendar_records           = []; // 入校～対象日までの全有効授業日
+    $monthly_days               = []; // 当月の有効授業日
+    $month_total_periods        = 0;  // 当月の総授業時間数
+    $cumulative_total_periods   = 0;  // 通算の総授業時間数
+
+    foreach ($merged_calendar as $c_date => $cal) {
+        $is_holiday = (int)$cal['is_holiday'];
+        $start_p    = (int)$cal['start_period'];
+        $end_p      = (int)$cal['end_period'];
+
+        // 休校日や有効時限がない日はスキップ
+        if ($is_holiday === 1 || $start_p <= 0 || $end_p < $start_p) {
+            continue;
+        }
+
+        $calendar_records[] = [
+            'calendar_date' => $c_date,
+            'start_period'  => $start_p,
+            'end_period'    => $end_p,
+        ];
+
+        $is_target_month = ($c_date >= $start_date && $c_date <= $end_date);
+        // 当月分のみ抽出
+        if ($is_target_month) {
+            $monthly_days[$c_date] = [
+                'start' => $start_p,
+                'end'   => $end_p,
+            ];
+        }
+
+        // 出欠レコードが登録済みの時期のみ分母（総授業時間数）に加算
+        for ($p = $start_p; $p <= $end_p; $p++) {
+            if (isset($recorded_periods[$c_date][$p])) {
+                $cumulative_total_periods++;
+                if ($is_target_month) {
+                    $month_total_periods++;
+                }
+            }
+        }
     }
 
     // 生徒ごとの集計処理
@@ -272,12 +296,18 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
             $end_p       = $range['end'];
             $day_records = $st_att[$date_str] ?? [];
 
+            $day_has_record    = false;
             $day_has_present   = false;
             $day_all_absent    = true;
 
-            // 有効時限(start_period～end_period)のみを集計
+            // 有効時限(start_period～end_period)もうち記録がある時限のみを集計
             for ($p = $start_p; $p <= $end_p; $p++) {
-                $status = $day_records[$p] ?? 1;    // 記録がなければ出席(１)とみなす
+                if (!isset($day_records[$p])) {
+                    continue;   // 記録がなければ集計しない
+                }
+
+                $status         = $day_records[$p];
+                $day_has_record = true;
 
                 if ($status === 1) {
                     // 出席
@@ -302,14 +332,17 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
             }
 
             // 日数カウント
-            if ($day_has_present) {
-                $present_days++;
-            } elseif ($day_all_absent) {
-                $absent_days++;
+            if ($day_has_record) {
+                if ($day_has_present) {
+                    $present_days++;
+                } elseif ($day_all_absent) {
+                    $absent_days++;
+                }
             }
 
+
             // 早退判定
-            $last_period_status = $day_records[$end_p] ?? 1;
+            $last_period_status = $day_records[$end_p] ?? null;
             if ($last_period_status === 2 && !$day_all_absent) {
                 $early_count++;
             }
@@ -326,8 +359,11 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
             $day_records = $st_att[$c_date] ?? [];
 
             for ($p = $start_p; $p <= $end_p; $p++) {
-                $status = $day_records[$p] ?? 1;
-                if ($status === 2) {
+                if (!isset($day_records[$p])) {
+                    continue;   // 出欠記録がなければ集計しない
+                }
+
+                if ($day_records[$p] === 2) {
                     $cumulative_absent_h++;
                 } else {
                     $cumulative_present_h++;
@@ -338,11 +374,11 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
         // 出席率の計算
         $month_rate = ($month_total_periods > 0)
             ? round(($month_present_h / $month_total_periods) * 100, 1)
-            : 100.0;
+            : 0.0;
 
         $cumulative_rate = ($cumulative_total_periods > 0)
             ? round(($cumulative_present_h / $cumulative_total_periods) * 100, 1)
-            : 100.0;
+            : 0.0;
 
         // 残欠席猶予時間
         $remaining_absent_h = max(0, $absence_limit - $cumulative_absent_h);
@@ -440,6 +476,11 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
     $students      = getAttendanceStudents($pdo, $department_id, $grade);
     $absence_limit = getAbsenceLimitHours($pdo, $department_id, $target_grade);
 
+    $target_student_ids = [];
+    foreach ($students as $st) {
+        $target_student_ids[(int)$st['student_id']] = true;
+    }
+
     // 入校日 ～ 表示対象年度の終了日までの出欠データ取得
     $att_stmt = $pdo -> prepare("
         SELECT
@@ -456,9 +497,20 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
     ]);
     $attendance_rows = $att_stmt -> fetchAll(PDO::FETCH_ASSOC);
 
-    $att_map = [];
+    $att_map          = [];
+    $recorded_periods = [];
+
     foreach ($attendance_rows as $row) {
-        $att_map[$row['student_id']][$row['attendance_date']][$row['period']] = (int)$row['attendance_status_id'];
+        $s_id = (int)$row['student_id'];
+
+        $dt = $row['attendance_date'];
+        $pr = (int)$row['period'];
+
+        $att_map[$s_id][$dt][$pr] = (int)$row['attendance_status_id'];
+
+        if (isset($target_student_ids[$s_id])) {
+            $recorded_periods[$dt][$pr] = true;
+        }
     }
 
     // カレンダーを「前年度まで」と「表示対象年度（4月～3月の各月）」に整理
@@ -466,7 +518,6 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
     $prev_years_scheduled = 0;
     $target_fy_months     = [];
 
-    // 今年度4月～3月の12か月分を初期化
     for ($m_offset = 0; $m_offset < 12; $m_offset++) {
         $m_ts                   = strtotime("+{$m_offset} months", strtotime("{$target_fy}-04-01"));
         $ym                     = date('Y-m', $m_ts);
@@ -498,14 +549,22 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
         $ym      = substr($c_date, 0, 7);
 
         $total_scheduled_periods += $valid_p;
+
+        // 対象クラスの出欠レコードが存在する時限数をカウント
+        $recorded_p_count = 0;
         if ($is_past) {
-            $total_elapsed_periods += $valid_p;
+            for ($p = $start_p; $p <= $end_p; $p++) {
+                if (isset($recorded_periods[$c_date][$p])) {
+                    $recorded_p_count++;
+                }
+            }
+            $total_elapsed_periods += $recorded_p_count;
         }
 
         if ($c_fy < $target_fy) {
-            // 過去の学年
-            if ($is_past) {
-                $prev_years_scheduled += $valid_p;
+            // 表示年度より前の学年
+            if ($recorded_p_count > 0) {
+                $prev_years_scheduled += $recorded_p_count;
                 $prev_years_days[] = [
                     'date'  => $c_date,
                     'start' => $start_p,
@@ -513,10 +572,10 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
                 ];
             }
         } elseif (isset($target_fy_months[$ym])) {
-            // 今年度の各月（4月～3月）
+            // 表示対象年度の各月（4月～3月）
             $target_fy_months[$ym]['scheduled_h'] += $valid_p;
-            if ($is_past) {
-                $target_fy_months[$ym]['elapsed_h'] += $valid_p;
+            if ($recorded_p_count > 0) {
+                $target_fy_months[$ym]['elapsed_h'] += $recorded_p_count;
                 $target_fy_months[$ym]['days'][] = [
                     'date'  => $c_date,
                     'start' => $start_p,
@@ -541,8 +600,10 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
         foreach ($prev_years_days as $d_info) {
             $day_rec = $st_att[$d_info['date']] ?? [];
             for ($p = $d_info['start']; $p <= $d_info['end']; $p++) {
-                $status = $day_rec[$p] ?? 1;
-                if ($status === 2) {
+                if (!isset($day_rec[$p])) {
+                    continue;   // 出欠記録がなければ集計しない
+                }
+                if ($day_rec[$p] === 2) {
                     $prev_absent_h++;
                 } else {
                     $prev_present_h++;
@@ -554,7 +615,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
             : 100.0;
 
         // 表示対象年度の月別推移と累積欠席の算出
-        $running_absent_h  = $prev_absent_h; // 1年次の欠席時間を初期値として引き継ぐ
+        $running_absent_h  = $prev_absent_h;
         $curr_fy_present_h = 0;
         $curr_fy_absent_h  = 0;
         $curr_fy_elapsed_h = 0;
@@ -567,8 +628,10 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
             foreach ($m_info['days'] as $d_info) {
                 $day_rec = $st_att[$d_info['date']] ?? [];
                 for ($p = $d_info['start']; $p <= $d_info['end']; $p++) {
-                    $status = $day_rec[$p] ?? 1;
-                    if ($status === 2) {
+                    if (!isset($day_rec[$p])) {
+                        continue;
+                    }
+                    if ($day_rec[$p] === 2) {
                         $m_absent++;
                     } else {
                         $m_present++;
@@ -603,13 +666,13 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
         $total_absent_h  = $prev_absent_h + $curr_fy_absent_h;
         $total_rate      = ($total_elapsed_periods > 0)
             ? round(($total_present_h / $total_elapsed_periods) * 100, 1)
-            : 100.0;
+            : 0.0;
         $curr_fy_rate = ($curr_fy_elapsed_h > 0)
             ? round(($curr_fy_present_h / $curr_fy_elapsed_h) * 100, 1)
-            : 100.0;
+            : 0.0;
         $remaining_absent_h = max(0, $absence_limit - $total_absent_h);
 
-        if ($total_rate < 80.0 || $remaining_absent_h <= 20) {
+        if (($total_elapsed_periods > 0 && $total_rate < 80.0) || $remaining_absent_h <= 20) {
             $danger_count++;
         }
         $sum_total_rates += $total_rate;

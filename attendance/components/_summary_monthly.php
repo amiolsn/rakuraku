@@ -68,8 +68,8 @@ $absence_limit        = $monthly_summary['absence_limit'] ?? 280;
                     <?php foreach ($students as $st): ?>
                         <?php
                         // 警告判定：出席率80％未満、残時間20h以下
-                        $is_low_rate_month     = ($st['month_rate'] < 80.0);
-                        $is_low_rate_cumul     = ($st['cumulative_rate'] < 80.0);
+                        $is_low_rate_month     = ($month_total_periods > 0 && $st['month_rate'] < 80.0);
+                        $is_low_rate_cumul     = ($cumul_total_periods > 0 && $st['cumulative_rate'] < 80.0);
                         $is_danger_remain      = ($st['remaining_absent_h'] <= 20);
                         ?>
                         <tr>
