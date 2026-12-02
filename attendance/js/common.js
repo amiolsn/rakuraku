@@ -262,11 +262,11 @@ async function addData(button, config) {
             char.codePointAt(0).toString(16)
         ));
 
-        //氏名の入力形式をチェックする
-        if (field.fullName && !validateFullName(value)) {
-            alert('氏名は姓と名の間に全角スペースを１つ入れてください。例：山田　太郎');
-            return;
-        }
+        // //氏名の入力形式をチェックする
+        // if (field.fullName && !validateFullName(value)) {
+        //     alert('氏名は姓と名の間に全角スペースを１つ入れてください。例：山田　太郎');
+        //     return;
+        // }
 
         if (field.required && !value) {
             console.log('必須項目が未入力:', {
