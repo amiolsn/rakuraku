@@ -37,7 +37,7 @@ require_once 'functions.php';
                 <span>学科管理</span>
             </a>
             <!-- 学校カレンダー・特殊日程管理 -->
-            <a href="school_calendar.php" class="admin-menu-item">
+            <a href="manage_admin.php?tab=calendar" class="admin-menu-item">
                 <svg viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.8"
                     stroke-linecap="round" stroke-linejoin="round">
