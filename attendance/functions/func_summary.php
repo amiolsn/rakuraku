@@ -165,7 +165,7 @@ function getMonthlyAttendanceSummary(PDO $pdo, int $department_id, int $grade, s
         ':month_end'      => $end_date,
         ':dept_id'        => $department_id,
     ]);
-    $raw_calendar = $cal_stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $raw_calendar = $cal_stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // 日付ごとに学科専用設定を優先して確定させる
     $merged_calendar = [];
@@ -440,11 +440,11 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
     $target_fy = $enrollment_fy + ($target_grade - 1);
 
     $training_start = "{$enrollment_fy}-04-01";
-    $fy_end         = ($target_fy + 1). "-03-31";  // 表示対象年度の3月31日まで（予定訓練数算出）
+    $fy_end         = ($target_fy + 1) . "-03-31";  // 表示対象年度の3月31日まで（予定訓練数算出）
     $att_end_date   = ($fy_end < $today) ? $fy_end : $today;
 
     // 入校年度4月1日 ～ 表示対象年度3月31日までのカレンダーを取得
-    $cal_stmt = $pdo -> prepare("
+    $cal_stmt = $pdo->prepare("
         SELECT
             calendar_date,
             department_id,
@@ -460,12 +460,12 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
             calendar_date ASC,
             department_id ASC
     ");
-    $cal_stmt -> execute([
+    $cal_stmt->execute([
         ':start_date' => $training_start,
         ':end_date'   => $fy_end,
         ':dept_id'    => $department_id,
     ]);
-    $raw_calendar = $cal_stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $raw_calendar = $cal_stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $merged_calendar = [];
     foreach ($raw_calendar as $row) {
@@ -482,7 +482,7 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
     }
 
     // 入校日 ～ 表示対象年度の終了日までの出欠データ取得
-    $att_stmt = $pdo -> prepare("
+    $att_stmt = $pdo->prepare("
         SELECT
             student_id,
             attendance_date,
@@ -491,11 +491,11 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
         FROM attendance
         WHERE attendance_date BETWEEN :start_date AND :end_date
     ");
-    $att_stmt -> execute([
+    $att_stmt->execute([
         ':start_date'    => $training_start,
         ':end_date'      => $att_end_date,
     ]);
-    $attendance_rows = $att_stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $attendance_rows = $att_stmt->fetchAll(PDO::FETCH_ASSOC);
 
     $att_map          = [];
     $recorded_periods = [];
@@ -729,13 +729,13 @@ function getTotalAttendanceSummary(PDO $pdo, int $department_id, int $grade, ?in
  */
 function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = null): ?array
 {
-    $stmt = $pdo -> prepare("
+    $stmt = $pdo->prepare("
         SELECT student_id, student_name, department_id, grade
         FROM students
         WHERE student_id = :student_id
     ");
-    $stmt -> execute([':student_id' => $student_id]);
-    $student = $stmt -> fetch(PDO::FETCH_ASSOC);
+    $stmt->execute([':student_id' => $student_id]);
+    $student = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$student) {
         return null;

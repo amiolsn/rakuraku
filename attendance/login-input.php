@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         usertype.usertype_name, 
         students.student_id,
         COALESCE(teachers.department_id, department.department_id, students.department_id) AS department_id,
-        department.department_name AS department_name,
+        COALESCE(department.department_name, student_department.department_name) AS department_name,
         COALESCE(teachers.teacher_name, department.department_name, students.student_name) AS user_name,
         teachers.is_admin
      FROM users 
@@ -27,9 +27,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ON users.user_id = teachers.user_id
      LEFT JOIN students
         ON users.user_id = students.user_id
+    LEFT JOIN department AS student_department
+    ON students.department_id = student_department.department_id
      WHERE users.login_id = ? 
      AND users.password = ? 
      AND users.is_active = 1
+     AND (
+    users.usertype_id <> 3
+    OR students.status = 1
+)
      ');
 
     $sql->execute([
