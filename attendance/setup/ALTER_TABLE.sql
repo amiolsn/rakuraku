@@ -10,3 +10,7 @@ ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1;
 
 ALTER TABLE department
 ADD COLUMN is_active TINYINT(1) NOT NULL DEFAULT 1;
+
+-- 監査ログNULL許可
+ALTER TABLE audit_logs
+MODIFY user_id INT NULL;

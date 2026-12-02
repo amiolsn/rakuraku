@@ -8,6 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // 共通設定の読込
     require_once 'db.php';
+    require_once 'functions/func_audit_log.php';
 
     $sql = $pdo->prepare('
      SELECT 
@@ -59,6 +60,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'user_name'       => $row['user_name'],
             'is_admin'        => (int)($row['is_admin'] ?? '0'),
         ];
+
+        //ログイン成功を監査ログに記録
+        insertAuditLog(
+            $pdo,
+            (int)$row['user_id'],
+            'LOGIN',
+            'ログイン成功'
+        );
 
         if ($row['usertype_id'] == 1 || $row['usertype_id'] == 2) {
             header('Location: input.php');

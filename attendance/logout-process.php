@@ -1,6 +1,10 @@
 
 <?php
 session_start();
+// データベース接続
+require_once 'db.php';
+require_once 'functions/func_audit_log.php';
+
 
 // POST以外からのアクセスを拒否
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -13,6 +17,18 @@ if (!isset($_SESSION['user'])) {
     header('Location: login-input.php');
     exit;
 }
+
+// ログインユーザーIDを取得
+$userId = (int)$_SESSION['user']['user_id'];
+
+// ログアウトを監査ログに記録
+insertAuditLog(
+    $pdo,
+    $userId,
+    'LOGOUT',
+    'ログアウト'
+);
+
 
 // セッション情報を破棄
 $_SESSION = [];
