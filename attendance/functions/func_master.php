@@ -111,7 +111,7 @@ function getAttendanceStudents(PDO $pdo, ?int $department_id, ?int $grade = null
 
     // 学年指定がある場合
     if ($grade !== null) {
-        $sql .= " AND s. grade = ?";
+        $sql .= " AND s.grade = ?";
         $params[] = $grade;
     }
 
