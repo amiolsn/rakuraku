@@ -32,7 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
      WHERE users.login_id = ? 
      AND users.password = ? 
      AND users.is_active = 1
-     AND students.status = 1
+     AND (
+    users.usertype_id <> 3
+    OR students.status = 1
+)
      ');
 
     $sql->execute([
