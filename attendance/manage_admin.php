@@ -7,23 +7,95 @@ require_once 'functions.php';
 // 初期表示するタブを取得
 $activeTab = $_GET['tab'] ?? '';
 
-if (!in_array($activeTab, ['department', 'admin'], true)) {
+if (!in_array($activeTab, ['department', 'admin', 'calendar'], true)) {
     $activeTab = '';
 }
 
 // URLで指定されていない場合は初期値を学科管理にする
 $initialTab = $activeTab !== '' ? $activeTab : 'department';
 
-$activeTabId = ($initialTab === 'admin')
-    ? 'tab-page2'
-    : 'tab-page1';
-
+if ($initialTab === 'admin') {
+    $activeTabId = 'tab-page2';
+} elseif ($initialTab === 'calendar') {
+    $activeTabId = 'tab-page3';
+} else {
+    $activeTabId = 'tab-page1';
+}
 
 // ログインユーザーの権限を取得 //変更11/27
 $is_admin = (int)$_SESSION['user']['is_admin'] === 1;
 
 // ログインユーザーの所属学科ID
 $user_department_id = (int)$_SESSION['user']['department_id']; //追加11/27
+
+// カレンダー登録・更新POST処理（PRGパターン）
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
+    $action         = $_POST['calendar_action'];
+    $redirect_month = $_POST['redirect_month'] ?? date('Y-m');
+    $redirect_dept  = (int)($_POST['redirect_dept'] ?? 0);
+
+    try {
+        if ($action === 'save_single') {
+            $target_date  = $_POST['target_date'] ?? '';
+            $target_dept  = (int)($_POST['target_dept_id'] ?? 0);
+            $is_holiday   = isset($_POST['is_holiday']) && $_POST['is_holiday'] === '1';
+            $start_period = isset($_POST['start_period']) ? $_POST['start_period'] : 1;
+            $end_period   = isset($_POST['end_period']) ? $_POST['end_period'] : 7;
+            $description  = trim($_POST['description'] ?? '');
+
+            if ($target_date !== '') {
+                setSpecialCalendarDate($pdo, $target_date, $is_holiday, $end_period, $description, $target_dept, $start_period, $end_period);
+                $_SESSION['calendar_finish'] = "{$target_date}の日程設定を保存しました。";
+                $redirect_month              = substr($target_date, 0, 7);
+                $redirect_dept               = $target_dept;
+            }
+        } elseif ($action === 'save_range') {
+            $range_start = $_POST['range_start'];
+            $range_end   = $_POST['range_end'];
+            $target_dept = (int)($_POST['target_dept_id'] ?? 0);
+            $range_mode  = $_POST['range_mode'] ?? 'holiday';
+            $new_periods = (int)($_POST['new_max_period'] ?? 7);
+            $description = trim($_POST['description'] ?? '');
+
+            if ($range_start !== '' && $range_end !== '' && $range_start <= $range_end) {
+                if ($range_mode === 'holiday') {
+                    $cnt                        = setRangeHolidayCalendar($pdo, $range_start, $range_end, $description, $target_dept);
+                    $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の休校設定を登録しました ({$cnt}日分)。";
+                } else {
+                    $cnt                        = updatePeriodForDateRange($pdo, $range_start, $range_end, $new_periods, $description, $target_dept);
+                    $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の授業時限を{$new_periods}限に更新しました ({$cnt}日分)。";
+                }
+                $redirect_month = substr($range_start, 0, 7);
+                $redirect_dept  = $target_dept;
+            }
+        } elseif ($action === 'generate_base') {
+            $gen_start   = $_POST['gen_start'];
+            $gen_end     = $_POST['gen_end'];
+            $gen_periods = (int)($_POST['gen_max_period'] ?? 7);
+            $target_dept = (int)($_POST['target_dept_id'] ?? 0);
+
+            if ($gen_start !== '' && $gen_end !== '' && $gen_start <= $gen_end) {
+                $cnt                        = generateBaseSchoolCalendar($pdo, $gen_start, $gen_end, $gen_periods, $target_dept);
+                $_SESSION['calendar_flash'] = "ベースカレンダーを生成しました ({$gen_start} ～ {$gen_end} : {$cnt}日分)。";
+                $redirect_month             = substr($gen_start, 0, 7);
+                $redirect_dept              = $target_dept;
+            }
+        } elseif ($action === 'delete_dept_override') {
+            $target_date = $_POST['target_date'] ?? '';
+            $target_dept = (int)($_POST['target_dept'] ?? 0);
+
+            if ($target_date !== '' && $target_dept > 0) {
+                deleteDepartmentCalendarDate($pdo, $target_date, $target_dept);
+                $_SESSION['calendar_flash'] = "{$target_date}の学科個別設定を解除し、全学科共通に戻しました。";
+            }
+        }
+    } catch (PDOException $e) {
+        $_SESSION['calendar_flash'] = 'エラー: '. $e -> getMessage();
+    }
+
+    header("Location: manage_admin.php?tab=calendar&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}");
+    exit;
+}
 
 // 管理者はGETで選択した学科ID、未指定なら全学科 //追加11/27
 $selected_department_id = null;
@@ -60,16 +132,16 @@ $department_id = $selected_department_id;
 // 学科管理の検索条件 //変更11/27
 $department_filters = [
     'department_number' => $_GET['department_id'] ?? '', //変更11/27
-    'department_id' => $_GET['department_filter_id'] ?? '', //変更11/27
-    'is_active' => $_GET['is_active'] ?? ''
+    'department_id'     => $_GET['department_filter_id'] ?? '', //変更11/27
+    'is_active'         => $_GET['is_active'] ?? ''
 ];
 
 $department_results = searchDepartments($pdo, null, $department_filters);
 // 検索条件の取得と教員一覧の取得
 $admin_filters = [
-    'teacher_id' => $_GET['teacher_id'] ?? '',
+    'teacher_id'   => $_GET['teacher_id'] ?? '',
     'teacher_name' => $_GET['teacher_name'] ?? '',
-    'login_id' => $_GET['login_id'] ?? '',
+    'login_id'     => $_GET['login_id'] ?? '',
     'admin_status' => $_GET['admin_status'] ?? '1'
 ];
 
@@ -85,11 +157,19 @@ $admins = searchAdmins($pdo, $department_id, $admin_filters);
 
 
 $teacher_filters = [
-    'teacher_id' => $_GET['add_teacher_id'] ?? '',
+    'teacher_id'   => $_GET['add_teacher_id'] ?? '',
     'teacher_name' => $_GET['add_teacher_name'] ?? ''
 ];
 
 $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
+
+// 学校カレンダーの検索条件とデータ取得
+$cal_filters = [
+    'month'         => !empty($_GET['cal_month']) ? $_GET['cal_month'] : date('Y-m'),
+    'department_id' => isset($_GET['cal_dept_id']) ? (int)$_GET['cal_dept_id'] : 0,
+    'type'          => $_GET['cal_type'],
+];
+$calendar_results = searchSchoolCalendar($pdo, $cal_filters);
 ?>
 
 
@@ -98,7 +178,7 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
 
 <head>
     <meta charset="UTF-8">
-    <title>らくらく出席簿 - 学科・管理者管理</title>
+    <title>らくらく出席簿 - 学科・管理者・カレンダー管理</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/tab.css">
@@ -125,6 +205,11 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
                 data-tabid="tab-page2">
                 管理者管理
             </li>
+
+            <li class="tab-elem <?= $activeTabId === 'tab-page3' ? 'active' : '' ?>"
+                data-tabid="tab-page3">
+                学校カレンダー
+            </li>
         </ul>
 
         <!-- タブ内コンテンツ -->
@@ -142,6 +227,12 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
                 <div class="tabbody-elem <?= $activeTabId === 'tab-page2' ? 'active' : '' ?>"
                     id="tab-page2">
                     <?php include 'components/_manage_admin.php'; ?>
+                </div>
+
+                <!-- 学校カレンダー管理 -->
+                 <div class="tabbody-elem <?= $activeTabId === 'tab-page3' ? 'active' : '' ?>"
+                    id="tab-page3">
+                    <?php include 'components/_manage_calendar.php'; ?>
                 </div>
 
             </div>
