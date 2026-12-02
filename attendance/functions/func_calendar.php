@@ -327,3 +327,137 @@ function setSpecialCalendarDate(PDO $pdo, string $target_date, bool $is_holiday,
         ':description'     => $description,
     ]);
 }
+
+/**
+ * 指定年月・学科の学校カレンダー一覧を取得（学科個別があれば共通設定を上書き）
+ *
+ * @param  PDO   $pdo
+ * @param  array $filters ['month' => 'YYYY-MM', 'department_id' => int, 'type' => string]
+ * @return array
+ */
+function searchSchoolCalendar(PDO $pdo, array $filters): array
+{
+    $month   = !empty($filters['month']) ? $filters['month'] : date('Y-m');
+    $dept_id = isset($filters['department_id']) ? $filters['department_id'] : 0;
+    $type    = $filters['type'] ?? '';
+
+    $start_date = "{$month}-01";
+    $end_date   = date('Y-m-t', strtotime($start_date));
+
+    if ($dept_id > 0) {
+        $stmt = $pdo -> prepare("
+            SELECT
+                sc.calendar_date,
+                sc.department_id,
+                sc.is_holiday,
+                sc.start_period,
+                sc.end_period,
+                sc.max_period,
+                sc.description,
+                d.department_name
+            FROM school_calendar sc
+            LEFT JOIN department d ON sc.department_id = d.department_id
+            WHERE sc.calendar_date BETWEEN :start_date AND :end_date
+            AND sc.department_id IN (:dept_id, 0)
+            ORDER BY sc.calendar_date ASC, sc.department_id ASC
+        ");
+        $stmt -> execute([
+            ':start_date' => $start_date,
+            ':end_date'   => $end_date,
+            ':dept_id'    => $dept_id,
+        ]);
+    } else {
+        $stmt = $pdo -> prepare("
+            SELECT
+                sc.calendar_date,
+                sc.department_id,
+                sc.is_holiday,
+                sc.start_period,
+                sc.end_period,
+                sc.max_period,
+                sc.description,
+                d.department_name
+            FROM school_calendar sc
+            LEFT JOIN department d ON sc.department_id = d.department_id
+            WHERE sc.calendar_date BETWEEN :start_date AND :end_date
+            AND sc.department_id = 0
+            ORDER BY sc.calendar_date ASC
+        ");
+        $stmt -> execute([
+            ':start_date' => $start_date,
+            ':end_date'   => $end_date,
+        ]);
+    }
+
+    $rows   = $stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $merged = [];
+    foreach ($rows as $r) {
+        $merged[$r['calendar_date']] = $r;
+    }
+
+    // 区分フィルターの適用
+    $results = [];
+    foreach ($merged as $row) {
+        $is_holiday = (int)$row['is_holiday'];
+        $desc       = trim($r['description'] ?? '');
+
+        if ($type === 'class' && $is_holiday === 1) {
+            continue;
+        }
+        if ($type === 'holiday' && $is_holiday === 0) {
+            continue;
+        }
+        if ($type === 'special' && $desc === '' && (int)$row['department_id'] === 0) {
+            continue;
+        }
+
+        $results[] = $row;
+    }
+
+    return $results;
+}
+
+/**
+ * 期間指定で休校日（長期休暇など）を一括登録更新する
+ *
+ * @param  PDO    $pdo
+ * @param  string $start_date
+ * @param  string $end_date
+ * @param  string $description
+ * @param  int    $department_id
+ * @return int    更新件数
+ */
+function setRangeHolidayCalendar(PDO $pdo, string $start_date, string $end_date, string $description, int $department_id): int
+{
+    $start = new DateTime($start_date);
+    $end   = new DateTime($end_date);
+    $end -> modify('+1 day');
+    $period = new DatePeriod($start, new DateInterval('P1D'), $end);
+
+    $count = 0;
+    foreach ($period as $dt) {
+        if (setSpecialCalendarDate($pdo, $dt->format('Y-m-d'), true, 0, $description, $department_id)) {
+            $count++;
+        }
+    }
+    return $count;
+}
+
+/**
+ * 学科専用の個別カレンダー設定を削除し、全学科共通設定に戻す
+ */
+function deleteDepartmentCalendarDate(PDO $pdo, string $target_date, int $department_id): bool
+{
+    if ($department_id <= 0) {
+        return false;
+    }
+    $stmt = $pdo -> prepare("
+        DELETE FROM school_calendar
+        WHERE calendar_date = :target_date
+        AND department_id = :dept_id
+    ");
+    return $stmt -> execute([
+        ':target_date' => $target_date,
+        ':dept_id'     => $department_id,
+    ]);
+}
