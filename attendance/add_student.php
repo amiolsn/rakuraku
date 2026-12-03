@@ -5,6 +5,7 @@ header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
 require_once 'auth.php';
+require_once 'functions.php';
 
 try {
 
@@ -102,22 +103,36 @@ try {
     //usersとstudentsへの登録をまとめる
     $pdo->beginTransaction();
 
-    //users.user_idはAUTO_INCREMENTで自動採番
+    // user_idの次の番号を取得
+    $stmtMax = $pdo->query("
+    SELECT MAX(user_id)
+    FROM users
+");
+
+    $maxUserId = $stmtMax->fetchColumn();
+
+    $nextUserId = ($maxUserId === false || $maxUserId === null)
+        ? 1
+        : (int)$maxUserId + 1;
+
+    // usersへ登録
     $stmtUser = $pdo->prepare("
-    INSERT into users
-        (usertype_id, login_id, password)
+    INSERT INTO users
+        (user_id, usertype_id, login_id, password)
     VALUES
-        (:usertype_id, :login_id, :password)
+        (:user_id, :usertype_id, :login_id, :password)
 ");
 
     $stmtUser->execute([
+        ':user_id' => $nextUserId,
         ':usertype_id' => $studentUsertypeId,
         ':login_id' => $studentId,
         ':password' => $passwordHash
     ]);
 
-    //自動採番されたuser_idを取得
-    $userId = $pdo->lastInsertId();
+    // 登録したuser_idを取得
+    $userId = $nextUserId;
+
 
     //studentsへ登録
     $stmtStudent = $pdo->prepare("
@@ -136,6 +151,18 @@ try {
         ':student_group' => $studentGroup === '' ? null : $studentGroup,
         ':status' => (int)$status
     ]);
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 生徒の新規登録を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'INSERT',
+        '生徒情報を新規登録'
+    );
+
 
     $pdo->commit();
 

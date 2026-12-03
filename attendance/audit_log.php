@@ -124,7 +124,7 @@ $audit_log = getAuditLogs($pdo);
                                 <?= htmlspecialchars($log['timestamp'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td>
-                                <?= htmlspecialchars($log['login_id'], ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($log['login_id'] ?? '不明', ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td>
                                 <?= htmlspecialchars($log['action_type'], ENT_QUOTES, 'UTF-8') ?>

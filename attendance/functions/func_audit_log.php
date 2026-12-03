@@ -50,7 +50,7 @@ function getAuditLogs(
         audit_logs.*,
         users.login_id
     FROM audit_logs
-    INNER JOIN users
+    LEFT JOIN users
         ON audit_logs.user_id = users.user_id
 ';
 
@@ -83,9 +83,10 @@ function getAuditLogs(
 
 function insertAuditLog(
     PDO $pdo,
-    int $userId,
+    ?int $userId,
     string $actionType,
-    string $queryText
+    string $queryText,
+    string $queryParams = ''
 ): void {
     $sql = $pdo->prepare("
         INSERT INTO audit_logs (
@@ -113,7 +114,7 @@ function insertAuditLog(
         ':ip_address' => $_SERVER['REMOTE_ADDR'] ?? '不明',
         ':action_type' => $actionType,
         ':query_text' => $queryText,
-        'query_params' => '',
+        'query_params' => $queryParams,
         ':affected_rows' => 0
     ]);
 }
