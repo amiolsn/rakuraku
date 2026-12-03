@@ -98,7 +98,7 @@ try {
     insertAuditLog(
         $pdo,
         $operatorId,
-        'UPDATE',
+        'INSERT',
         '科目情報を新規登録',
         '',
         $affectedRows

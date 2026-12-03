@@ -5,6 +5,7 @@ header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
 require_once 'auth.php';
+require_once 'functions.php';
 
 // JSONレスポンスを返す共通関数
 function sendResponse($success, $message, $statusCode = 200)
