@@ -74,13 +74,11 @@ unset($_SESSION['calendar_flash']);
                 </td>
                 <td>
                     <div class="form-group">
-                        <label for="cal_type">日程区分</label>
+                        <label for="cal_type">表示内容</label>
                         <select id="cal_type" name="cal_type" onchange="this.form.submit()">
-                            <option value="custom_holiday" <?= $cal_type === 'custom_holiday' ? 'selected' : '' ?>>訓練校独自の休校のみ</option>
-                            <option value="special" <?= $cal_type === 'special' ? 'selected' : '' ?>>独自設定すべて（時限変更含む）</option>
+                            <option value="custom" <?= $cal_type === 'custom' ? 'selected' : '' ?>>訓練校独自の設定（休校・時限変更・補講）</option>
                             <option value="holiday" <?= $cal_type === 'holiday' ? 'selected' : '' ?>>すべての休校日（土日祝含む）</option>
-                            <option value="all" <?= $cal_type === 'all' ? 'selected' : '' ?>>すべての学校カレンダー</option>
-                            <option value="class" <?= $cal_type === 'class' ? 'selected' : '' ?>>授業日のみ</option>
+                            <option value="all" <?= $cal_type === 'all' ? 'selected' : '' ?>>すべての学校カレンダー（全日）</option>
                         </select>
                     </div>
                 </td>
@@ -108,7 +106,10 @@ foreach ($calendar_results as $r) {
 ?>
 <div class="result-count">
     対象: <strong><?= htmlspecialchars($selected_dept_label, ENT_QUOTES, 'UTF-8') ?></strong> / 表示件数: <?= $cal_count ?>日
-    <?php if ($cal_type === 'all' || $cal_type === 'class'): ?>
+    <?php if ($cal_type === 'all'): ?>
         (授業日 <?= $school_days ?>日・合計 <strong><?= $total_hours ?></strong>時間)
     <?php endif; ?>
 </div>
+
+<!-- カレンダー一覧テーブル -->
+<!-- ここから続き -->

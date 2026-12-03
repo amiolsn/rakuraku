@@ -172,7 +172,7 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
 $cal_filters = [
     'month'         => !empty($_GET['cal_month']) ? $_GET['cal_month'] : date('Y-m'),
     'department_id' => isset($_GET['cal_dept_id']) ? (int)$_GET['cal_dept_id'] : 0,
-    'type'          => $_GET['cal_type'] ?? 'custom_holiday',
+    'type'          => $_GET['cal_type'] ?? 'custom',
 ];
 $calendar_results = searchSchoolCalendar($pdo, $cal_filters);
 ?>
