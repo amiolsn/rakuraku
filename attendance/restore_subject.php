@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
 require_once 'auth.php';
-
+require_once 'functions.php';
 // JSONレスポンスを返す共通関数
 function sendResponse($success, $message, $statusCode = 200)
 {
@@ -57,6 +57,22 @@ try {
     $stmt->execute([
         ':subject_id' => $subjectId
     ]);
+
+    // 実際に変更された行数を取得
+    $affectedRows = $stmt->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 科目の再有効化を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        '科目を再有効化',
+        '',
+        $affectedRows
+    );
 
     // 更新対象がなかった場合
     if ($stmt->rowCount() === 0) {

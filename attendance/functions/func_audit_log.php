@@ -86,7 +86,8 @@ function insertAuditLog(
     ?int $userId,
     string $actionType,
     string $queryText,
-    string $queryParams = ''
+    string $queryParams = '',
+    int $affectedRows = 0
 ): void {
     $sql = $pdo->prepare("
         INSERT INTO audit_logs (
@@ -114,7 +115,7 @@ function insertAuditLog(
         ':ip_address' => $_SERVER['REMOTE_ADDR'] ?? '不明',
         ':action_type' => $actionType,
         ':query_text' => $queryText,
-        'query_params' => $queryParams,
-        ':affected_rows' => 0
+        ':query_params' => $queryParams,
+        ':affected_rows' => $affectedRows
     ]);
 }

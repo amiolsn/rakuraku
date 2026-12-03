@@ -158,6 +158,22 @@ try {
         ':teacher_id' => $teacherId
     ]);
 
+    // 実際に変更された行数を取得
+    $affectedRows = $stmt->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 管理者権限の付与を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        '管理者権限を付与',
+        '',
+        $affectedRows
+    );
+
     // 登録確定
     $pdo->commit();
 

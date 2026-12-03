@@ -152,17 +152,21 @@ try {
         ':status' => (int)$status
     ]);
 
+    // 実際に変更された行数を取得
+    $affectedRows = $stmtStudent->rowCount();
+
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
-    // 生徒の新規登録を監査ログに記録
+    // 生徒情報の新規登録を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'INSERT',
-        '生徒情報を新規登録'
+        '生徒情報を新規登録',
+        '',
+        $affectedRows
     );
-
 
     $pdo->commit();
 

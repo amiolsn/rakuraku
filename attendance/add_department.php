@@ -77,6 +77,22 @@ try {
         ':department_name' => $departmentName
     ]);
 
+    // 実際に変更された行数を取得
+    $affectedRows = $stmtDepartment->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 学科情報の新規登録を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'INSERT',
+        '学科情報を新規登録',
+        '',
+        $affectedRows
+    );
+
     // 登録を確定
     $pdo->commit();
 

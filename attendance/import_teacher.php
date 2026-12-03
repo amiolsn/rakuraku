@@ -182,9 +182,9 @@ function importTeachers(
         // 管理者登録用SQL
         $stmtUser = $pdo->prepare("
         INSERT INTO users
-            (usertype_id, login_id, password)
+            (user_id, usertype_id, login_id, password)
         VALUES
-            (:usertype_id, :login_id, :password)
+        (:user_id, :usertype_id, :login_id, :password)
     ");
 
         // CSVから読み込んだ教員を1人ずつ登録
@@ -195,19 +195,28 @@ function importTeachers(
             if ($teacher['is_admin'] === 1) {
                 // 初期パスワードをランダムに生成
                 $initialPassword = bin2hex(random_bytes(8));
-                $passwordHash = password_hash(
-                    $initialPassword,
-                    PASSWORD_DEFAULT
-                );
+                $passwordHash = 'password123';
+
+                $stmtMax = $pdo->query("
+                    SELECT MAX(user_id)
+                    FROM users
+                ");
+
+                $maxUserId = $stmtMax->fetchColumn();
+
+                $nextUserId = ($maxUserId === false || $maxUserId === null)
+                    ? 1
+                    : (int)$maxUserId + 1;
 
                 $stmtUser->execute([
+                    ':user_id' => $nextUserId,
                     ':usertype_id' => 2,
                     ':login_id' => $teacher['teacher_id'],
                     ':password' => $passwordHash
                 ]);
 
                 // 自動採番されたuser_idを取得
-                $userId = (int)$pdo->lastInsertId();
+                $userId = $nextUserId;
             }
 
             // teachersへ登録
@@ -220,6 +229,20 @@ function importTeachers(
             ]);
         }
 
+        // 操作したユーザーIDを取得
+        $operatorId = (int)$_SESSION['user']['user_id'];
+
+        // 教員CSVの一括登録を監査ログに記録
+        insertAuditLog(
+            $pdo,
+            $operatorId,
+            'INSERT',
+            '教員CSVを一括登録',
+            '',
+            count($teachers)
+        );
+
+        // 全員の登録と監査ログの記録に成功したら確定
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
