@@ -35,7 +35,62 @@ unset($_SESSION['calendar_flash']);
 <?php endif; ?>
 
 <!-- 上部アクションボタン -->
- <div class="table-actions-top">
-    <button type="button" class="add-btn" data-popup-target="calendar-single-popup" onclick="openCalendar"></button>
- </div>
- <!-- ここから続き -->
+<div class="table-actions-top">
+   <button type="button" class="add-btn" data-popup-target="calendar-single-popup" onclick="openCalendarSingleModal()">単日の日程設定・変更</button>
+   <button type="button" class="add-btn" data-popup-target="calendar-range-popup">期間一括変更（休暇・時限変更）</button>
+   <button type="button" class="bulkAdd-btn" data-popup-target="calendar-bulk-popup" onclick="openCalendarSingleModal()">年度ベース一括生成</button>
+</div>
+
+<!-- 検索フィルター -->
+<div class="table-actions-top">
+    <form action="manage_admin.php" method="GET" class="period-header select" id="calendar-search-form">
+        <input type="hidden" name="tab" value="calendar">
+
+        <table class="management-table" search-table>
+            <tr>
+                <td>
+                    <div class="form-group">
+                        <label for="cal_month">対象年月</label>
+                        <div style="display: flex; align-items: center; gap: 4px;">
+                            <a href="manage_admin.php?tab=calendar&cal_month=<?= $prev_cal_month ?>&cal_dept=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="clear-btn" style="text-decoration: none; padding: 5px 8pc;">◀</a>
+                            <input type="month" id="cal_month" name="cal_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>" onchange="this.form.submit()">
+                            <a href="manage_admin.php?tab=calendar&cal_month=<?= $next_cal_month ?>&cal_dept=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="clear-btn" style="text-decoration: none; padding: 5px 8pc;">▶</a>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="cal_dept_id">対象学科</label>
+                        <select name="cal_dept_id" id="ca_dept_id" onchange="this.form.submit()">
+                            <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通（ベース）</option>
+                            <?php foreach ($department_options as $dp): ?>
+                                <?php $dp_id = (int)$dp['department_id']; ?>
+                                <option value="<?= $dp_id ?>" <?= $cal_dept_id === $dp_id ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </td>
+                <td>
+                    <div class="form-group">
+                        <label for="cal_type">日程区分</label>
+                        <select name="cal_type" id="ca_type" onchange="this.form.submit()">
+                            <option value="" <?= $cal_type === '' ? 'selected' : '' ?>>すべて表示</option>
+                            <option value="class" <?= $cal_type === 'class' ? 'selected' : '' ?>>授業日のみ</option>
+                            <option value="holiday" <?= $cal_type === 'holiday' ? 'selected' : '' ?>>休校日のみ</option>
+                            <option value="special" <?= $cal_type === 'special' ? 'selected' : '' ?>>行事・特殊設定あり</option>
+                        </select>
+                    </div>
+                </td>
+                <td>
+                    <div class="table-actions">
+                        <button type="submit" class="search-btn">表示</button>
+                        <a href="manage_admin.php?tab=calendar" class="clear-btn" style="text-decoration: none; display: inline-flex; align-items: center;">今月へ戻る</a>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </form>
+</div>
+ 
