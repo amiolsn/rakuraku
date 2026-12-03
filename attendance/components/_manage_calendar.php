@@ -75,11 +75,12 @@ unset($_SESSION['calendar_flash']);
                 <td>
                     <div class="form-group">
                         <label for="cal_type">日程区分</label>
-                        <select name="cal_type" id="ca_type" onchange="this.form.submit()">
-                            <option value="" <?= $cal_type === '' ? 'selected' : '' ?>>すべて表示</option>
+                        <select id="cal_type" name="cal_type" onchange="this.form.submit()">
+                            <option value="custom_holiday" <?= $cal_type === 'custom_holiday' ? 'selected' : '' ?>>訓練校独自の休校のみ</option>
+                            <option value="special" <?= $cal_type === 'special' ? 'selected' : '' ?>>独自設定すべて（時限変更含む）</option>
+                            <option value="holiday" <?= $cal_type === 'holiday' ? 'selected' : '' ?>>すべての休校日（土日祝含む）</option>
+                            <option value="all" <?= $cal_type === 'all' ? 'selected' : '' ?>>すべての学校カレンダー</option>
                             <option value="class" <?= $cal_type === 'class' ? 'selected' : '' ?>>授業日のみ</option>
-                            <option value="holiday" <?= $cal_type === 'holiday' ? 'selected' : '' ?>>休校日のみ</option>
-                            <option value="special" <?= $cal_type === 'special' ? 'selected' : '' ?>>行事・特殊設定あり</option>
                         </select>
                     </div>
                 </td>
@@ -93,4 +94,21 @@ unset($_SESSION['calendar_flash']);
         </table>
     </form>
 </div>
- 
+
+<?php
+    $cal_count = count($calendar_results);
+$total_hours   = 0;
+$school_days   = 0;
+foreach ($calendar_results as $r) {
+    if ((int)$r['is_holiday'] === 0 && (int)$r['start_period'] > 0) {
+        $school_days++;
+        $total_hours += ((int)$r['end_period'] - (int)$r['start_period'] + 1);
+    }
+}
+?>
+<div class="result-count">
+    対象: <strong><?= htmlspecialchars($selected_dept_label, ENT_QUOTES, 'UTF-8') ?></strong> / 表示件数: <?= $cal_count ?>日
+    <?php if ($cal_type === 'all' || $cal_type === 'class'): ?>
+        (授業日 <?= $school_days ?>日・合計 <strong><?= $total_hours ?></strong>時間)
+    <?php endif; ?>
+</div>
