@@ -339,7 +339,7 @@ function searchSchoolCalendar(PDO $pdo, array $filters): array
 {
     $month   = !empty($filters['month']) ? $filters['month'] : date('Y-m');
     $dept_id = isset($filters['department_id']) ? (int)$filters['department_id'] : 0;
-    $type    = $filters['type'] ?? 'custom_holiday';
+    $type    = $filters['type'] ?? 'custom';
 
     $start_date = "{$month}-01";
     $end_date   = date('Y-m-t', strtotime($start_date));
@@ -411,21 +411,17 @@ function searchSchoolCalendar(PDO $pdo, array $filters): array
         $row_dept   = (int)$row['department_id'];
         $desc       = trim($row['description'] ?? '');
 
-        // 一般的な土日祝（全学科共通かつ標準休日名）かどうか
+        // 通常の土日祝かどうか
         $is_standard_holiday = ($is_holiday === 1 && $row_dept === 0 && in_array($desc, $standard_holidays, true));
 
-        // 訓練校独自の休校がどうか
-        $is_custom_holiday = ($is_holiday === 1 && !$is_standard_holiday);
+        // 通常の平日かどうか
+        $is_standard_weekday = ($is_holiday === 0 && $row_dept === 0 && $desc === '');
 
-        if ($type === 'custom_holiday' && !$is_custom_holiday) {
+        // デフォルト（訓練校独自の設定）：通常の平日と通常の土日祝を除外し、独自休校・時限変更・補講などをすべて表示
+        if ($type === 'custom' && ($is_standard_holiday || $is_standard_weekday)) {
             continue;
         }
-        if ($type === 'special' && !$is_custom_holiday && $desc === '' && $row_dept === 0) {
-            continue;
-        }
-        if ($type === 'class' && $is_holiday === 1) {
-            continue;
-        }
+        // すべての休校日
         if ($type === 'holiday' && $is_holiday === 0) {
             continue;
         }
