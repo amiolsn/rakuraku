@@ -137,7 +137,7 @@ $audit_log = getAuditLogs($pdo);
                                 <?= (int)$log['affected_rows'] ?>
                             </td>
                             <td>
-                                <a href="audit_log_detail.php?id=<?= (int)$log['id'] ?>">
+                                <a href="audit_log_detail.php?id=<?= urlencode($log['id']) ?>">
                                     詳細
                                 </a>
                             </td>

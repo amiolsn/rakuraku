@@ -74,6 +74,12 @@ try {
         ]);
     }
 
+    $params = [
+        'target_date' => $target_date,
+        'record_count' => count($records),
+        'student_ids' => array_column($records, 'student_id')
+    ];
+
 
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
@@ -84,10 +90,7 @@ try {
         $operatorId,
         'UPSERT',
         '出欠データを登録・更新',
-        json_encode(
-            ['target_date' => $target_date],
-            JSON_UNESCAPED_UNICODE
-        ),
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         count($records)
     );
 
