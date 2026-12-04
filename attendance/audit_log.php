@@ -47,6 +47,7 @@ $audit_log = getAuditLogs($pdo);
                                 <option value="">すべて</option>
                                 <option value="INSERT" <?= ($_GET['action_type'] ?? '') === 'INSERT' ? 'selected' : '' ?>>INSERT</option>
                                 <option value="UPDATE" <?= ($_GET['action_type'] ?? '') === 'UPDATE' ? 'selected' : '' ?>>UPDATE</option>
+                                <option value="UPSERT">UPSERT</option>
                                 <option value="DELETE" <?= ($_GET['action_type'] ?? '') === 'DELETE' ? 'selected' : '' ?>>DELETE</option>
                                 <option value="SELECT" <?= ($_GET['action_type'] ?? '') === 'SELECT' ? 'selected' : '' ?>>SELECT</option>
                                 <option value="LOGIN" <?= ($_GET['action_type'] ?? '') === 'LOGIN' ? 'selected' : '' ?>>ログイン</option>

@@ -3,6 +3,8 @@
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
+require_once 'auth.php';
+require_once 'functions.php';
 
 // JavaScriptから送られてきたJSONデータを受信
 $rawInput = file_get_contents('php://input');
@@ -71,6 +73,23 @@ try {
             ':attendance_status_id' => $item['status']
         ]);
     }
+
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 情報の登録を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPSERT',
+        '出欠データを登録・更新',
+        json_encode(
+            ['target_date' => $target_date],
+            JSON_UNESCAPED_UNICODE
+        ),
+        count($records)
+    );
 
     // すべて成功したらコミット
     $pdo->commit();

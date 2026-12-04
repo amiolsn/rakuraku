@@ -1,6 +1,6 @@
 <?php
 
-//save_attendance.php 出欠データの保存・更新API
+//add_student.php
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
