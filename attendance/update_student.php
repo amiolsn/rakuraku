@@ -1,10 +1,12 @@
 <?php
 session_start();
 
-//save_attendance.php 出欠データの保存・更新API
+
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
+require_once 'auth.php';
+require_once 'functions.php';
 
 // JavaScriptから送られてきたJSONデータを受信
 $rawInput = file_get_contents('php://input');
@@ -128,6 +130,21 @@ try {
 
     $stmt->bindValue(':student_id', $student_id);
     $stmt->execute();
+    // 実際に変更された行数を取得
+    $affectedRows = $stmt->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 生徒の更新を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        '生徒情報を更新',
+        '',
+        $affectedRows
+    );
 
     echo json_encode([
         'success' => true,

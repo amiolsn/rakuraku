@@ -1,11 +1,12 @@
 
 <?php
 
-//save_attendance.php 出欠データの保存・更新API
+
 header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
 require_once 'auth.php';
+require_once 'functions.php';
 
 // JSONレスポンスを返す共通関数
 function sendResponse($success, $message, $statusCode = 200)
@@ -36,10 +37,6 @@ if (!is_array($data)) {
 // 生徒IDを取得
 $studentId = $data['id'] ?? '';
 
-
-//入力値を取得
-$studentId = trim(($data['id'] ?? ''));
-
 if (
     (!is_string($studentId) && !is_int($studentId))
     || !ctype_digit((string)$studentId)
@@ -48,7 +45,11 @@ if (
     sendResponse(false, '生徒IDが正しくありません。', 400);
 }
 
+$studentId = (string)$studentId;
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
     // 生徒を退校状態に変更する
     $sql = "
         UPDATE students
@@ -62,6 +63,25 @@ try {
     $stmt->execute([
         ':student_id' => $studentId
     ]);
+
+    // 実際に変更された行数を取得
+    $affectedRows = $stmt->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 生徒の無効化を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        '生徒を無効化',
+        '',
+        $affectedRows
+    );
+
+    // 更新と監査ログを確定
+    $pdo->commit();
 
     // 更新対象がなかった場合
     if ($stmt->rowCount() === 0) {

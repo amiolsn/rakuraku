@@ -77,6 +77,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
     } else {
+
+        //ログイン失敗を監査ログに記録
+        insertAuditLog(
+            $pdo,
+            null,
+            'LOGIN_FAILD',
+            'ログイン失敗',
+            json_encode(
+                ['login_id' => $_POST['login'] ?? ''],
+                JSON_UNESCAPED_UNICODE
+            )
+        );
+
         $error = 'ログインIDまたはパスワードが正しくありません。';
     }
 }

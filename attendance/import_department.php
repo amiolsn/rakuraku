@@ -115,25 +115,36 @@ function importStudents(
 
     try {
 
+        // usersの最大IDを取得
+        $stmtMax = $pdo->query("
+    SELECT MAX(user_id)
+    FROM users
+");
+
+        $maxUserId = $stmtMax->fetchColumn();
+
+        $nextUserId = ($maxUserId === false || $maxUserId === null)
+            ? 1
+            : (int)$maxUserId + 1;
+
         // usersへの登録
         $stmtUser = $pdo->prepare("
-            INSERT INTO users
-            (usertype_id, login_id, password)
-            VALUES
-            (:usertype_id, :login_id, :password)
-        ");
+    INSERT INTO users
+        (user_id, usertype_id, login_id, password)
+    VALUES
+        (:user_id, :usertype_id, :login_id, :password)
+");
 
         // departmentへの登録
         $stmtDepartment = $pdo->prepare("
-            INSERT INTO department
-            (department_id, user_id, department_name)
-            VALUES
-            (:department_id, :user_id, :department_name)
-        ");
+    INSERT INTO department
+        (department_id, user_id, department_name)
+    VALUES
+        (:department_id, :user_id, :department_name)
+");
 
         foreach ($departments as $department) {
 
-            // 初期パスワードを生成してハッシュ化
             $initialPassword = bin2hex(random_bytes(8));
 
             $passwordHash = password_hash(
@@ -143,21 +154,37 @@ function importStudents(
 
             // usersに登録
             $stmtUser->execute([
-                ':usertype_id' => 1, // 要確認：学科アカウントのusertype_id
-                ':login_id' => 'dept' + $department['department_id'],
+                ':user_id' => $nextUserId,
+                ':usertype_id' => 1,
+                ':login_id' => 'dept' . $department['department_id'],
                 ':password' => $passwordHash
             ]);
-
-            // 自動採番されたuser_idを取得
-            $userId = $pdo->lastInsertId();
 
             // departmentに登録
             $stmtDepartment->execute([
                 ':department_id' => $department['department_id'],
-                ':user_id' => $userId,
+                ':user_id' => $nextUserId,
                 ':department_name' => $department['department_name']
             ]);
+
+            $nextUserId++;
         }
+
+        // 操作したユーザーIDを取得
+        $operatorId = (int)$_SESSION['user']['user_id'];
+
+        // 学科CSVの一括登録を監査ログに記録
+        insertAuditLog(
+            $pdo,
+            $operatorId,
+            'INSERT',
+            '学科CSVを一括登録',
+            '',
+            count($departments)
+        );
+
+        // 全件成功したら確定
+        $pdo->commit();
 
         // 全件成功したら確定
         $pdo->commit();

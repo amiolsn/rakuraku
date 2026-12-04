@@ -47,6 +47,7 @@ $audit_log = getAuditLogs($pdo);
                                 <option value="">すべて</option>
                                 <option value="INSERT" <?= ($_GET['action_type'] ?? '') === 'INSERT' ? 'selected' : '' ?>>INSERT</option>
                                 <option value="UPDATE" <?= ($_GET['action_type'] ?? '') === 'UPDATE' ? 'selected' : '' ?>>UPDATE</option>
+                                <option value="UPSERT">UPSERT</option>
                                 <option value="DELETE" <?= ($_GET['action_type'] ?? '') === 'DELETE' ? 'selected' : '' ?>>DELETE</option>
                                 <option value="SELECT" <?= ($_GET['action_type'] ?? '') === 'SELECT' ? 'selected' : '' ?>>SELECT</option>
                                 <option value="LOGIN" <?= ($_GET['action_type'] ?? '') === 'LOGIN' ? 'selected' : '' ?>>ログイン</option>
@@ -124,7 +125,7 @@ $audit_log = getAuditLogs($pdo);
                                 <?= htmlspecialchars($log['timestamp'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td>
-                                <?= htmlspecialchars($log['login_id'], ENT_QUOTES, 'UTF-8') ?>
+                                <?= htmlspecialchars($log['login_id'] ?? '不明', ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td>
                                 <?= htmlspecialchars($log['action_type'], ENT_QUOTES, 'UTF-8') ?>
@@ -136,7 +137,7 @@ $audit_log = getAuditLogs($pdo);
                                 <?= (int)$log['affected_rows'] ?>
                             </td>
                             <td>
-                                <a href="audit_log_detail.php?id=<?= (int)$log['id'] ?>">
+                                <a href="audit_log_detail.php?id=<?= urlencode($log['id']) ?>">
                                     詳細
                                 </a>
                             </td>

@@ -230,6 +230,19 @@ function importStudents(
             $nextUserId++;
         }
 
+        // 操作したユーザーIDを取得
+        $operatorId = (int)$_SESSION['user']['user_id'];
+
+        // 生徒CSVの一括登録を監査ログに記録
+        insertAuditLog(
+            $pdo,
+            $operatorId,
+            'INSERT',
+            '生徒CSVを一括登録',
+            '',
+            count($students)
+        );
+
         // 全員の登録に成功したら確定
         $pdo->commit();
     } catch (Throwable $e) {

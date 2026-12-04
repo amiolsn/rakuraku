@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=UTF-8');
 
 require_once 'db.php';
 require_once 'auth.php';
-
+require_once 'functions.php';
 try {
 
 
@@ -142,6 +142,22 @@ try {
         ':user_id' => $userId,
         ':department_id' => $departmentId
     ]);
+
+    // 実際に変更された行数を取得
+    $affectedRows = $stmtTeacher->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 教員情報の新規登録を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        '教員情報を新規登録',
+        '',
+        $affectedRows
+    );
 
     $pdo->commit();
 

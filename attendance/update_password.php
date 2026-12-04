@@ -63,6 +63,23 @@ try {
         ':password' => $password
     ]);
 
+    // 実際に変更された行数を取得
+    $affectedRows = $stmtUser->rowCount();
+
+    // 操作したユーザーIDを取得
+    $operatorId = (int)$_SESSION['user']['user_id'];
+
+    // 生徒の更新を監査ログに記録
+    insertAuditLog(
+        $pdo,
+        $operatorId,
+        'UPDATE',
+        'パスワードを更新',
+        '',
+        $affectedRows
+    );
+
+
     // 更新成功
     echo json_encode([
         'success' => true
