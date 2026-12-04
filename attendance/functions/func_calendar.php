@@ -338,8 +338,8 @@ function setSpecialCalendarDate(PDO $pdo, string $target_date, bool $is_holiday,
 function searchSchoolCalendar(PDO $pdo, array $filters): array
 {
     $month   = !empty($filters['month']) ? $filters['month'] : date('Y-m');
-    $dept_id = isset($filters['department_id']) ? $filters['department_id'] : 0;
-    $type    = $filters['type'] ?? '';
+    $dept_id = isset($filters['department_id']) ? (int)$filters['department_id'] : 0;
+    $type    = $filters['type'] ?? 'custom';
 
     $start_date = "{$month}-01";
     $end_date   = date('Y-m-t', strtotime($start_date));
@@ -395,21 +395,37 @@ function searchSchoolCalendar(PDO $pdo, array $filters): array
         $merged[$r['calendar_date']] = $r;
     }
 
+    // 自動生成される一般的な土日・祝日の名称一覧
+    $standard_holidays = [
+        '日曜日', '土曜日',
+        '元旦', '成人の日', '建国記念の日', '天皇誕生日', '春分の日',
+        '昭和の日', '憲法記念日', 'みどりの日', 'こどもの日', '慰霊の日',
+        '海の日', '山の日', '敬老の日', '秋分の日', '体育の日', 'スポーツの日',
+        '文化の日', '勤労感謝の日', '国民の休日', '振替休日',
+    ];
+
     // 区分フィルターの適用
     $results = [];
     foreach ($merged as $row) {
         $is_holiday = (int)$row['is_holiday'];
-        $desc       = trim($r['description'] ?? '');
+        $row_dept   = (int)$row['department_id'];
+        $desc       = trim($row['description'] ?? '');
 
-        if ($type === 'class' && $is_holiday === 1) {
+        // 通常の土日祝かどうか
+        $is_standard_holiday = ($is_holiday === 1 && $row_dept === 0 && in_array($desc, $standard_holidays, true));
+
+        // 通常の平日かどうか
+        $is_standard_weekday = ($is_holiday === 0 && $row_dept === 0 && $desc === '');
+
+        // デフォルト（訓練校独自の設定）：通常の平日と通常の土日祝を除外し、独自休校・時限変更・補講などをすべて表示
+        if ($type === 'custom' && ($is_standard_holiday || $is_standard_weekday)) {
             continue;
         }
+        // すべての休校日
         if ($type === 'holiday' && $is_holiday === 0) {
             continue;
         }
-        if ($type === 'special' && $desc === '' && (int)$row['department_id'] === 0) {
-            continue;
-        }
+
 
         $results[] = $row;
     }

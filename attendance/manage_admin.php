@@ -33,25 +33,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
     $action         = $_POST['calendar_action'];
     $redirect_month = $_POST['redirect_month'] ?? date('Y-m');
     $redirect_dept  = (int)($_POST['redirect_dept'] ?? 0);
+    $redirect_type  = 'custom_holiday';
 
     try {
         if ($action === 'save_single') {
             $target_date  = $_POST['target_date'] ?? '';
             $target_dept  = (int)($_POST['target_dept_id'] ?? 0);
             $is_holiday   = isset($_POST['is_holiday']) && $_POST['is_holiday'] === '1';
-            $start_period = isset($_POST['start_period']) ? $_POST['start_period'] : 1;
-            $end_period   = isset($_POST['end_period']) ? $_POST['end_period'] : 7;
+            $start_period = isset($_POST['start_period']) ? (int)$_POST['start_period'] : 1;
+            $end_period   = isset($_POST['end_period']) ? (int)$_POST['end_period'] : 7;
             $description  = trim($_POST['description'] ?? '');
 
             if ($target_date !== '') {
                 setSpecialCalendarDate($pdo, $target_date, $is_holiday, $end_period, $description, $target_dept, $start_period, $end_period);
-                $_SESSION['calendar_finish'] = "{$target_date}の日程設定を保存しました。";
+                $_SESSION['calendar_flash']  = "{$target_date}の日程設定を保存しました。";
                 $redirect_month              = substr($target_date, 0, 7);
                 $redirect_dept               = $target_dept;
+                $redirect_type               = $is_holiday ? 'custom_holiday' : 'spcial';
             }
         } elseif ($action === 'save_range') {
-            $range_start = $_POST['range_start'];
-            $range_end   = $_POST['range_end'];
+            $range_start = $_POST['range_start'] ?? '';
+            $range_end   = $_POST['range_end'] ?? '';
             $target_dept = (int)($_POST['target_dept_id'] ?? 0);
             $range_mode  = $_POST['range_mode'] ?? 'holiday';
             $new_periods = (int)($_POST['new_max_period'] ?? 7);
@@ -61,16 +63,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
                 if ($range_mode === 'holiday') {
                     $cnt                        = setRangeHolidayCalendar($pdo, $range_start, $range_end, $description, $target_dept);
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の休校設定を登録しました ({$cnt}日分)。";
+                    $redirect_type              = 'custom_holiday';
                 } else {
                     $cnt                        = updatePeriodForDateRange($pdo, $range_start, $range_end, $new_periods, $description, $target_dept);
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の授業時限を{$new_periods}限に更新しました ({$cnt}日分)。";
+                    $redirect_type              = 'special';
                 }
                 $redirect_month = substr($range_start, 0, 7);
                 $redirect_dept  = $target_dept;
             }
         } elseif ($action === 'generate_base') {
-            $gen_start   = $_POST['gen_start'];
-            $gen_end     = $_POST['gen_end'];
+            $gen_start   = $_POST['gen_start'] ?? '';
+            $gen_end     = $_POST['gen_end'] ?? '';
             $gen_periods = (int)($_POST['gen_max_period'] ?? 7);
             $target_dept = (int)($_POST['target_dept_id'] ?? 0);
 
@@ -79,21 +83,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
                 $_SESSION['calendar_flash'] = "ベースカレンダーを生成しました ({$gen_start} ～ {$gen_end} : {$cnt}日分)。";
                 $redirect_month             = substr($gen_start, 0, 7);
                 $redirect_dept              = $target_dept;
+                $redirect_type              = 'holiday'; // 生成した土日をすぐに確認できるようにする
             }
         } elseif ($action === 'delete_dept_override') {
             $target_date = $_POST['target_date'] ?? '';
-            $target_dept = (int)($_POST['target_dept'] ?? 0);
+            $target_dept = (int)($_POST['target_dept_id'] ?? 0);
 
             if ($target_date !== '' && $target_dept > 0) {
                 deleteDepartmentCalendarDate($pdo, $target_date, $target_dept);
-                $_SESSION['calendar_flash'] = "{$target_date}の学科個別設定を解除し、全学科共通に戻しました。";
+                $_SESSION['calendar_flash'] = "{$target_date} の学科個別設定を解除し、全学科共通に戻しました。";
             }
         }
     } catch (PDOException $e) {
         $_SESSION['calendar_flash'] = 'エラー: '. $e -> getMessage();
     }
 
-    header("Location: manage_admin.php?tab=calendar&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}");
+    header("Location: manage_admin.php?tab=calendar&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}&ca_type={$redirect_type}");
     exit;
 }
 
@@ -167,7 +172,7 @@ $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
 $cal_filters = [
     'month'         => !empty($_GET['cal_month']) ? $_GET['cal_month'] : date('Y-m'),
     'department_id' => isset($_GET['cal_dept_id']) ? (int)$_GET['cal_dept_id'] : 0,
-    'type'          => $_GET['cal_type'],
+    'type'          => $_GET['cal_type'] ?? 'custom',
 ];
 $calendar_results = searchSchoolCalendar($pdo, $cal_filters);
 ?>
