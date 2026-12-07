@@ -84,13 +84,19 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'department_id' => $departmentId,
+        'user_id' => $userId,
+        'department_name' => $departmentName
+    ];
+
     // 学科情報の新規登録を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'INSERT',
         '学科情報を新規登録',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 

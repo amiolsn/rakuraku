@@ -158,13 +158,23 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'student_id' => $studentId,
+        'department_id' => $departmentId,
+        'user_id' => $userId,
+        'student_name' => $studentName,
+        'grade' => (int)$grade,
+        'student_group' => $studentGroup === '' ? null : $studentGroup,
+        'status' => (int)$status
+    ];
+
     // 生徒情報の新規登録を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'INSERT',
         '生徒情報を新規登録',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 

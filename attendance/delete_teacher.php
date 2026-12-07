@@ -65,13 +65,17 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'teacher_id' => $teacherId
+    ];
+
     // 教員の無効化を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'UPDATE',
         '教員を無効化',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 

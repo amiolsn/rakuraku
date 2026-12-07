@@ -64,13 +64,17 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'department_id' => $departmenttId
+    ];
+
     // 学科の無効化を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'UPDATE',
         '学科を無効化',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 

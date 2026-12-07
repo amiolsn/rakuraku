@@ -81,6 +81,26 @@ if (empty($updateData)) {
 
 
 try {
+    $pdo->beginTransaction();
+
+    // 更新前の学科情報を取得
+    $stmtBefore = $pdo->prepare("
+        SELECT department_name
+        FROM department
+        WHERE department_id = :department_id
+        FOR UPDATE
+    ");
+
+    $stmtBefore->execute([
+        ':department_id' => $department_id
+    ]);
+
+    $beforeData = $stmtBefore->fetch(PDO::FETCH_ASSOC);
+
+    if (!$beforeData) {
+        throw new Exception('更新対象の学科が見つかりません。');
+    }
+
     //更新する項目と値を組み立てる
     $setParts = [];
     foreach ($updateData as $field => $value) {
@@ -111,16 +131,31 @@ try {
     // 実際に変更された行数を取得
     $affectedRows = $stmt->rowCount();
 
+    // 変更前・変更後の値をまとめる
+    $changesForLog = [];
+
+    foreach ($updateData as $field => $afterValue) {
+        $changesForLog[$field] = [
+            'before' => $beforeData[$field],
+            'after' => $afterValue
+        ];
+    }
+
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
-    // 生徒の更新を監査ログに記録
+    $params = [
+        'department_id' => $department_id,
+        'changes' => $changesForLog
+    ];
+
+    // 学科の更新を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'UPDATE',
         '学科情報を更新',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 
@@ -128,13 +163,18 @@ try {
         'success' => true,
         'message' => '学科情報を更新しました。'
     ]);
-} catch (PDOException $e) {
+} catch (Throwable $e) {
+
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     http_response_code(500);
 
     error_log($e->getMessage());
 
     echo json_encode([
         'success' => false,
-        'message' => 'データベースの更新に失敗しました'
-    ]);
+        'message' => 'データベースの更新に失敗しました。'
+    ], JSON_UNESCAPED_UNICODE);
 }
