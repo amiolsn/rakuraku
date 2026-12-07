@@ -144,6 +144,7 @@ try {
 
     $params = [
         'teacher_id' => $teacher_id,
+        'teacher_name' => $beforeData['teacher_name'],
         'changes' => $changesForLog
     ];
 

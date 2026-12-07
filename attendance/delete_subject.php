@@ -43,6 +43,35 @@ if (
 }
 
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
+    // 無効化対象の科目情報を取得
+    $selectSql = $pdo->prepare("
+        SELECT subject_id, subject_name
+        FROM subjects
+        WHERE subject_id = :subject_id
+          AND is_active = 1
+        FOR UPDATE
+    ");
+
+    $selectSql->execute([
+        ':subject_id' => $subjectId
+    ]);
+
+    $subject = $selectSql->fetch(PDO::FETCH_ASSOC);
+
+    // 対象の科目が見つからない場合
+    if (!$subject) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の科目が見つからないか、すでに無効化されています。',
+            404
+        );
+    }
+
 
     // 科目を無効化
     $sql = "
@@ -65,7 +94,8 @@ try {
     $operatorId = (int)$_SESSION['user']['user_id'];
 
     $params = [
-        'subject_id' => $subjectId
+        'subject_id' => $subjectId,
+        'subject_name' => $subject['subject_name']
     ];
 
     // 科目の無効化を監査ログに記録
@@ -78,14 +108,7 @@ try {
         $affectedRows
     );
 
-    // 更新対象がなかった場合
-    if ($stmt->rowCount() === 0) {
-        sendResponse(
-            false,
-            '対象の科目が見つからないか、すでに無効化されています。',
-            404
-        );
-    }
+    $pdo->commit();
 
     sendResponse(true, '科目を無効化しました。');
 } catch (PDOException $e) {

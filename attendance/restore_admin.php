@@ -45,6 +45,28 @@ if (
 
 try {
 
+    $pdo->beginTransaction();
+
+    // 対象管理者を取得
+    $sql = "
+        SELECT teacher_id, teacher_name, user_id
+        FROM teachers
+        WHERE teacher_id = :teacher_id
+          AND is_admin = 1
+          AND is_active = 1
+        FOR UPDATE
+    ";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([':teacher_id' => $teacherId]);
+
+    $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$admin) {
+        throw new Exception('対象の管理者が見つからないか、すでに無効化されています。');
+    }
+
+
     // 管理者を再有効化
     $sql = "
         UPDATE teachers
@@ -65,25 +87,22 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'teacher_id' => $teacherId,
+        'teacher_name' => $admin['teacher_name']
+    ];
+
     // 管理者の再有効化を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'UPDATE',
         '管理者を再有効化',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 
-    // 更新対象がなかった場合
-    if ($stmt->rowCount() === 0) {
-        sendResponse(
-            false,
-            '対象の管理者が見つからないか、すでに有効になっています。',
-            404
-        );
-    }
-
+    $pdo->commit();
     sendResponse(true, '管理者を再有効化しました。');
 } catch (PDOException $e) {
 

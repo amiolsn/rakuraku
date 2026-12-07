@@ -45,69 +45,229 @@ function h($value): string
     );
 }
 
-//query_paramsをJSONとして整形
+function getFieldLabel(string $field): string
+{
+    $labels = [
+        'student_id' => '学籍番号',
+        'student_name' => '生徒名',
+        'student_group' => '班',
+        'grade' => '学年',
+        'status' => '在校状態',
+        'department_id' => '学科ID',
+        'department_name' => '学科名',
+        'teacher_id' => '教員番号',
+        'teacher_name' => '教員名',
+        'subject_id' => '科目ID',
+        'subject_name' => '科目名',
+        'user_id' => 'ユーザーID',
+        'login_id' => 'ログインID',
+        'is_admin' => '管理者フラグ',
+        'password_changed' => 'パスワード変更',
+        'target_date' => '対象日',
+        'record_count' => '対象件数',
+        'student_ids' => '対象生徒ID一覧',
+    ];
+    return $labels[$field] ?? $field;
+}
+
+// 操作種別を日本語に変換する
+function getActionLabel(string $action): string
+{
+    $labels = [
+        'INSERT' => '新規登録',
+        'UPDATE' => '更新',
+        'DELETE' => '削除',
+        'SELECT' => '参照',
+        'UPSERT' => '登録・更新',
+        'LOGIN' => 'ログイン',
+        'LOGOUT' => 'ログアウト',
+        'LOGIN_FAILED' => 'ログイン失敗'
+    ];
+
+    return $labels[$action] ?? $action;
+}
+
+// query_paramsを表形式で表示する
+function renderQueryParams(array $params, string $logActionType): void
+{
+    // ログイン・ログアウト・ログイン失敗の場合
+    if (in_array($logActionType, ['LOGIN', 'LOGOUT', 'LOGIN_FAILED'], true)) {
+
+        echo '<table class="query-params-table">';
+        echo '<tr>';
+        echo '<th>項目</th>';
+        echo '<th>内容</th>';
+        echo '</tr>';
+
+        echo '<tr>';
+        echo '<td>ログインID</td>';
+        echo '<td>' . h($params['login_id'] ?? '不明') . '</td>';
+        echo '</tr>';
+
+        echo '</table>';
+
+        return;
+    }
+    //更新処理の場合
+    if (isset($params['changes']) && is_array($params['changes'])) {
+
+        // 対象データの情報
+        foreach ($params as $key => $value) {
+            if ($key === 'changes') {
+                continue;
+            }
+
+            echo '<p class="target-meta">';
+            echo '<strong>' . h(getFieldLabel($key)) . '：</strong>';
+            echo h(is_array($value)
+                ? json_encode($value, JSON_UNESCAPED_UNICODE)
+                : $value);
+            echo '</p>';
+        }
+
+        echo '<table class="query-params-table changes-table">';
+        echo '<tr>';
+        echo '<th>変更項目</th>';
+        echo '<th>変更前</th>';
+        echo '<th>変更後</th>';
+        echo '</tr>';
+
+        foreach ($params['changes'] as $field => $change) {
+            echo '<tr>';
+            echo '<td>' . h(getFieldLabel($field)) . '</td>';
+
+            echo '<td>' . h($change['before'] ?? '') . '</td>';
+            echo '<td>' . h($change['after'] ?? '') . '</td>';
+
+            echo '</tr>';
+        }
+        echo '</table>';
+    } else {
+        // 新規登録などの場合
+        echo '<table class="query-params-table">';
+        echo '<tr>';
+        echo '<th>項目</th>';
+        echo '<th>内容</th>';
+        echo '</tr>';
+
+        foreach ($params as $key => $value) {
+            echo '<tr>';
+            echo '<td>' . h(getFieldLabel($key)) . '</td>';
+
+            if (is_array($value)) {
+                $value = json_encode(
+                    $value,
+                    JSON_UNESCAPED_UNICODE
+                );
+            }
+
+            echo '<td>' . h($value) . '</td>';
+            echo '</tr>';
+        }
+
+        echo '</table>';
+    }
+}
+
+// query_paramsをJSONとして読み込む
 $params = json_decode($log['query_params'], true);
 
-if (json_last_error() === JSON_ERROR_NONE && is_array($params)) {
-    $queryParams = json_encode(
-        $params,
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
-    );
-} else {
-    $queryParams = $log['query_params'];
+// JSONとして正常に読み込めなかった場合
+if (!is_array($params)) {
+    $params = [];
 }
 ?>
+
 
 <!DOCTYPE html>
 <html lang="ja">
 
 <head>
     <meta charset="UTF-8">
-    <title>監査ログ詳細</title>
+    <title>らくらく出席簿 - 監査ログ詳細</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/audit_log_detail.css">
 </head>
 
-<body>
+<body class="audit-detail-page">
 
-    <h2>監査ログ詳細</h2>
+    <?php require_once 'components/header.php'; ?>
 
-    <table border="1">
-        <tr>
-            <th>ログID</th>
-            <td><?= h($log['id']) ?></td>
-        </tr>
-        <tr>
-            <th>実行日時</th>
-            <td><?= h($log['timestamp']) ?></td>
-        </tr>
-        <tr>
-            <th>実行者</th>
-            <td><?= h($log['login_id'] ?? '不明') ?></td>
-        </tr>
-        <tr>
-            <th>操作種別</th>
-            <td><?= h($log['action_type']) ?></td>
-        </tr>
-        <tr>
-            <th>操作内容</th>
-            <td><?= h($log['query_text']) ?></td>
-        </tr>
-        <tr>
-            <th>対象データ</th>
-            <td>
-                <pre><?= h($queryParams) ?></pre>
-            </td>
-        </tr>
-        <tr>
-            <th>処理件数</th>
-            <td><?= h($log['affected_rows']) ?> 件</td>
-        </tr>
-        <tr>
-            <th>IPアドレス</th>
-            <td><?= h($log['ip_address']) ?></td>
-        </tr>
-    </table>
+    <main class="audit-detail-container">
 
-    <a href="audit_log.php">監査ログ一覧に戻る</a>
+        <div class="audit-detail-heading">
+            <div>
+                <h2>監査ログ詳細</h2>
+                <p>操作履歴の詳細情報を確認できます。</p>
+            </div>
+            <span class="log-id">ログID：<?= h($log['id']) ?></span>
+        </div>
+
+        <!-- 基本情報 -->
+        <section class="audit-detail-card">
+            <h3>基本情報</h3>
+
+            <div class="audit-info-grid">
+                <div class="audit-info-item">
+                    <span>実行日時</span>
+                    <strong><?= h($log['timestamp']) ?></strong>
+                </div>
+
+                <div class="audit-info-item">
+                    <span>実行者</span>
+                    <strong><?= h($log['login_id'] ?? '不明') ?></strong>
+                </div>
+
+                <div class="audit-info-item">
+                    <span>操作種別</span>
+                    <strong><?= h(getActionLabel($log['action_type'])) ?></strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- 操作内容 -->
+        <section class="audit-detail-card">
+            <h3>操作内容</h3>
+            <p class="operation-description">
+                <?= h($log['query_text']) ?>
+            </p>
+        </section>
+
+        <!-- 対象データ -->
+        <section class="audit-detail-card">
+            <h3>対象データ</h3>
+
+            <div class="query-params-area">
+                <?php renderQueryParams($params, $log['action_type']); ?>
+            </div>
+        </section>
+
+        <!-- 実行結果 -->
+        <section class="audit-detail-card">
+            <h3>実行結果</h3>
+
+            <div class="audit-info-grid">
+                <div class="audit-info-item">
+                    <span>処理件数</span>
+                    <strong><?= h($log['affected_rows']) ?> 件</strong>
+                </div>
+
+                <div class="audit-info-item">
+                    <span>IPアドレス</span>
+                    <strong><?= h($log['ip_address']) ?></strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- 戻るボタン -->
+        <div class="audit-detail-actions">
+            <a href="audit_log.php" class="back-button">
+                一覧に戻る
+            </a>
+        </div>
+
+    </main>
+
 </body>
 
 </html>

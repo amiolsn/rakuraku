@@ -44,6 +44,34 @@ if (
 }
 
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
+    // 無効化対象の学科情報を取得
+    $selectSql = $pdo->prepare("
+        SELECT department_id, department_name
+        FROM department
+        WHERE department_id = :department_id
+          AND is_active = 1
+        FOR UPDATE
+    ");
+
+    $selectSql->execute([
+        ':department_id' => $departmentId
+    ]);
+
+    $department = $selectSql->fetch(PDO::FETCH_ASSOC);
+
+    // 対象の学科が見つからない場合
+    if (!$department) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の学科が見つからないか、すでに無効化されています。',
+            404
+        );
+    }
 
     // 学科を再有効化
     $sql = "

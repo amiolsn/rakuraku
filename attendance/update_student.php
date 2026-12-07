@@ -169,6 +169,7 @@ try {
     // 更新対象と更新内容をまとめる
     $params = [
         'student_id' => $student_id,
+        'student_name' => $beforeData['student_name'],
         'changes' => $changesForLog
     ];
 

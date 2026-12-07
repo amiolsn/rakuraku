@@ -26,7 +26,11 @@ insertAuditLog(
     $pdo,
     $userId,
     'LOGOUT',
-    'ログアウト'
+    'ログアウト',
+    json_encode(
+        ['login_id' => $_SESSION['user']['login_id']],
+        JSON_UNESCAPED_UNICODE
+    )
 );
 
 

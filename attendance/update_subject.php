@@ -145,6 +145,7 @@ try {
 
     $params = [
         'subject_id' => $subject_id,
+        'subject_name' => $beforeData['subject_name'],
         'changes' => $changesForLog
     ];
 

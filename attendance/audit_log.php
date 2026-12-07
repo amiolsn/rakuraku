@@ -19,15 +19,14 @@ $audit_log = getAuditLogs($pdo);
     <meta charset="UTF-8">
     <title>らくらく出席簿 - 監査ログ</title>
     <link rel="stylesheet" href="css/style.css">
-    <!--<link rel="stylesheet" href="css/login.css">
-    <link rel="stylesheet" href="css/tab.css"> -->
+    <link rel="stylesheet" href="css/audit_log.css">
 </head>
 
-<body>
+<body class="audit-log-page">
     <!-- ヘッダー -->
     <?php require_once 'components/header.php'; ?>
 
-    <div class="table-actions-top">
+    <div class="audit-log-search">
         <form method="GET" action="audit_log.php">
             <table class="management-table search-table" id="audit-log-table">
                 <tbody>
@@ -47,7 +46,7 @@ $audit_log = getAuditLogs($pdo);
                                 <option value="">すべて</option>
                                 <option value="INSERT" <?= ($_GET['action_type'] ?? '') === 'INSERT' ? 'selected' : '' ?>>INSERT</option>
                                 <option value="UPDATE" <?= ($_GET['action_type'] ?? '') === 'UPDATE' ? 'selected' : '' ?>>UPDATE</option>
-                                <option value="UPSERT">UPSERT</option>
+                                <option value="UPSERT" <?= ($_GET['action_type'] ?? '') === 'UPSERT' ? 'selected' : '' ?>>UPSERT</option>
                                 <option value="DELETE" <?= ($_GET['action_type'] ?? '') === 'DELETE' ? 'selected' : '' ?>>DELETE</option>
                                 <option value="SELECT" <?= ($_GET['action_type'] ?? '') === 'SELECT' ? 'selected' : '' ?>>SELECT</option>
                                 <option value="LOGIN" <?= ($_GET['action_type'] ?? '') === 'LOGIN' ? 'selected' : '' ?>>ログイン</option>
@@ -63,6 +62,7 @@ $audit_log = getAuditLogs($pdo);
                             <input
                                 type="datetime-local"
                                 name="start_date"
+                                class="audit-date-input"
                                 value="<?= htmlspecialchars($_GET['start_date'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         </td>
 
@@ -71,14 +71,14 @@ $audit_log = getAuditLogs($pdo);
                             <input
                                 type="datetime-local"
                                 name="end_date"
+                                class="audit-date-input"
                                 value="<?= htmlspecialchars($_GET['end_date'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         </td>
                     </tr>
                 </tbody>
             </table>
 
-            <div class="table-actions" class="search-actions"
-                id="serch-btn">
+            <div class="table-actions search-actions" id="serch-btn">
                 <button type="submit">検索</button>
                 <button type="button" id="clear-btn" class="clear-btn">クリア</button>
             </div>
@@ -89,7 +89,16 @@ $audit_log = getAuditLogs($pdo);
     <div class="result-count">
         検索結果：<?= $logCount ?>件
     </div>
+    <div class="audit-log-heading">
+        <h2>監査ログ一覧</h2>
 
+        <div id="today">
+            <span>
+                <?= date('Y/m/d') ?>
+                （<?= ['日', '月', '火', '水', '木', '金', '土'][date('w')] ?>）
+            </span>
+        </div>
+    </div>
     <div class="table_box">
 
         <?php if ($logCount === 0): ?>
@@ -97,25 +106,19 @@ $audit_log = getAuditLogs($pdo);
 
         <?php else: ?>
 
-            <div id="today">
-                <span>
-                    <?= date('Y/m/d') ?>
-                    （<?= ['日', '月', '火', '水', '木', '金', '土'][date('w')] ?>）
-                </span>
-            </div>
-            <h2>監査ログ一覧</h2>
+
             <table class="audit-log-table">
                 <thead>
-                    <thead>
-                        <tr>
-                            <th class="sticky">日時</th>
-                            <th class="sticky">ユーザー</th>
-                            <th class="sticky">操作種別</th>
-                            <th class="sticky">IPアドレス</th>
-                            <th class="sticky">影響行数</th>
-                            <th class="sticky">詳細</th>
-                        </tr>
-                    </thead>
+                    <tr>
+                        <th>実行日時</th>
+                        <th>実行者</th>
+                        <th>操作対象</th>
+                        <th>操作内容</th>
+                        <th>操作種別</th>
+                        <th>IPアドレス</th>
+                        <th>処理件数</th>
+                        <th>詳細</th>
+                    </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($audit_log as $log): ?>
@@ -128,8 +131,15 @@ $audit_log = getAuditLogs($pdo);
                                 <?= htmlspecialchars($log['login_id'] ?? '不明', ENT_QUOTES, 'UTF-8') ?>
                             </td>
                             <td>
+                                <?= htmlspecialchars($log['operation_target'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($log['query_text'], ENT_QUOTES, 'UTF-8') ?>
+                            </td>
+                            <td>
                                 <?= htmlspecialchars($log['action_type'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
+
                             <td>
                                 <?= htmlspecialchars($log['ip_address'], ENT_QUOTES, 'UTF-8') ?>
                             </td>
@@ -144,11 +154,19 @@ $audit_log = getAuditLogs($pdo);
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
-                </tbody>
             </table>
         <?php endif; ?>
     </div>
     <script src="js/common.js" defer></script>
+    <script>
+        document.querySelectorAll('.audit-date-input').forEach(input => {
+            input.addEventListener('click', () => {
+                if (typeof input.showPicker === 'function') {
+                    input.showPicker();
+                }
+            });
+        });
+    </script>
 </body>
 
 </html>

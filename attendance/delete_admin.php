@@ -50,7 +50,7 @@ try {
 
     // 対象管理者を取得
     $sql = "
-        SELECT teacher_id, user_id
+        SELECT teacher_id, teacher_name, user_id
         FROM teachers
         WHERE teacher_id = :teacher_id
           AND is_admin = 1
@@ -84,7 +84,8 @@ try {
     $operatorId = (int)$_SESSION['user']['user_id'];
 
     $params = [
-        'teacher_id' => $teacherId
+        'teacher_id' => $teacherId,
+        'teacher_name' => $admin['teacher_name']
     ];
 
     // 管理者の無効化を監査ログに記録

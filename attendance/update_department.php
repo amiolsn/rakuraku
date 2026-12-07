@@ -146,6 +146,7 @@ try {
 
     $params = [
         'department_id' => $department_id,
+        'department_name' => $beforeData['department_name'],
         'changes' => $changesForLog
     ];
 

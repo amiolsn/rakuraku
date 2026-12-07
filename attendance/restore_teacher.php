@@ -43,6 +43,36 @@ if (
 }
 
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
+    // 無効化対象の教員情報を取得
+    $selectSql = $pdo->prepare("
+        SELECT teacher_id, teacher_name
+        FROM teachers
+        WHERE teacher_id = :teacher_id
+          AND is_active = 1
+          AND is_admin = 0
+        FOR UPDATE
+    ");
+
+    $selectSql->execute([
+        ':teacher_id' => $teacherId
+    ]);
+
+    $teacher = $selectSql->fetch(PDO::FETCH_ASSOC);
+
+    // 対象の教員が見つからない場合
+    if (!$teacher) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の教員が見つからないか、すでに無効化されています。または管理者のため対象外です。',
+            404
+        );
+    }
+
 
     // 教員を再有効化
     $sql = "
@@ -64,24 +94,23 @@ try {
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
 
+    $params = [
+        'teacher_id' => $teacherId,
+        'teacher_name' => $teacher['teacher_name']
+    ];
+
     // 教員の再有効化を監査ログに記録
     insertAuditLog(
         $pdo,
         $operatorId,
         'UPDATE',
         '教員を再有効化',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 
-    // 更新対象がなかった場合
-    if ($stmt->rowCount() === 0) {
-        sendResponse(
-            false,
-            '対象の教員が見つからないか、すでに有効になっています。',
-            404
-        );
-    }
+    // 更新と監査ログを確定
+    $pdo->commit();
 
     sendResponse(true, '教員を再有効化しました。');
 } catch (PDOException $e) {

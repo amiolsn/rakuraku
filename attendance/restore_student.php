@@ -44,6 +44,34 @@ if (
 }
 
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
+    // 更新対象の生徒情報を取得
+    $selectSql = $pdo->prepare("
+    SELECT student_id, student_name
+    FROM students
+    WHERE student_id = :student_id
+      AND status = 1
+    FOR UPDATE
+");
+
+    $selectSql->execute([
+        ':student_id' => $studentId
+    ]);
+
+    $student = $selectSql->fetch(PDO::FETCH_ASSOC);
+
+    // 対象の生徒が見つからない場合
+    if (!$student) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の生徒が見つからないか、すでに退校・卒業しています。',
+            404
+        );
+    }
 
     // 生徒を再有効化
     $sql = "
@@ -62,8 +90,24 @@ try {
     // 実際に変更された行数を取得
     $affectedRows = $stmt->rowCount();
 
+    // 更新対象がなかった場合
+    if ($affectedRows === 0) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の生徒が見つからないか、すでに退校・卒業しています。',
+            404
+        );
+    }
+
     // 操作したユーザーIDを取得
     $operatorId = (int)$_SESSION['user']['user_id'];
+
+    $params = [
+        'student_id' => $studentId,
+        'student_name' => $student['student_name']
+    ];
 
     // 生徒の再有効化を監査ログに記録
     insertAuditLog(
@@ -71,19 +115,12 @@ try {
         $operatorId,
         'UPDATE',
         '生徒を再有効化',
-        '',
+        json_encode($params, JSON_UNESCAPED_UNICODE),
         $affectedRows
     );
 
-
-    // 更新対象がなかった場合
-    if ($stmt->rowCount() === 0) {
-        sendResponse(
-            false,
-            '対象の生徒が見つからないか、すでに在校しています。',
-            404
-        );
-    }
+    // 更新と監査ログを確定
+    $pdo->commit();
 
     sendResponse(true, '生徒を在校に戻しました。');
 } catch (PDOException $e) {

@@ -61,12 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'is_admin'        => (int)($row['is_admin'] ?? '0'),
         ];
 
-        //ログイン成功を監査ログに記録
+        // ログイン成功を監査ログに記録
         insertAuditLog(
             $pdo,
             (int)$row['user_id'],
             'LOGIN',
-            'ログイン成功'
+            'ログイン成功',
+            json_encode(
+                ['login_id' => $row['login_id']],
+                JSON_UNESCAPED_UNICODE
+            )
         );
 
         if ($row['usertype_id'] == 1 || $row['usertype_id'] == 2) {
@@ -78,11 +82,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } else {
 
-        //ログイン失敗を監査ログに記録
+        // ログイン失敗を監査ログに記録
         insertAuditLog(
             $pdo,
             null,
-            'LOGIN_FAILD',
+            'LOGIN_FAILED',
             'ログイン失敗',
             json_encode(
                 ['login_id' => $_POST['login'] ?? ''],

@@ -32,17 +32,45 @@ if (!is_array($data)) {
 }
 
 // 科目IDを取得
-$departmenttId = $data['id'] ?? '';
+$departmentId = $data['id'] ?? '';
 
 if (
-    (!is_string($departmenttId) && !is_int($departmenttId))
-    || !ctype_digit((string)$departmenttId)
-    || (int)$departmenttId <= 0
+    (!is_string($departmentId) && !is_int($departmentId))
+    || !ctype_digit((string)$departmentId)
+    || (int)$departmentId <= 0
 ) {
     sendResponse(false, '学科IDが正しくありません。', 400);
 }
 
 try {
+    // トランザクション開始
+    $pdo->beginTransaction();
+
+    // 無効化対象の学科情報を取得
+    $selectSql = $pdo->prepare("
+        SELECT department_id, department_name
+        FROM department
+        WHERE department_id = :department_id
+          AND is_active = 1
+        FOR UPDATE
+    ");
+
+    $selectSql->execute([
+        ':department_id' => $departmentId
+    ]);
+
+    $department = $selectSql->fetch(PDO::FETCH_ASSOC);
+
+    // 対象の学科が見つからない場合
+    if (!$department) {
+        $pdo->rollBack();
+
+        sendResponse(
+            false,
+            '対象の学科が見つからないか、すでに無効化されています。',
+            404
+        );
+    }
 
     // 学科を無効化
     $sql = "
@@ -55,7 +83,7 @@ try {
     $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
-        ':department_id' => $departmenttId
+        ':department_id' => $departmentId
     ]);
 
     // 実際に変更された行数を取得
@@ -65,7 +93,8 @@ try {
     $operatorId = (int)$_SESSION['user']['user_id'];
 
     $params = [
-        'department_id' => $departmenttId
+        'department_id' => $departmentId,
+        'department_name' => $department['department_name']
     ];
 
     // 学科の無効化を監査ログに記録
@@ -78,14 +107,8 @@ try {
         $affectedRows
     );
 
-    // 更新対象がなかった場合
-    if ($stmt->rowCount() === 0) {
-        sendResponse(
-            false,
-            '対象の学科が見つからないか、すでに無効化されています。',
-            404
-        );
-    }
+    // 更新と監査ログを確定
+    $pdo->commit();
 
     sendResponse(true, '学科を無効化しました。');
 } catch (PDOException $e) {

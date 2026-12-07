@@ -1,0 +1,186 @@
+
+/* ========================================
+   監査ログ詳細画面
+======================================== */
+
+.audit-detail-page {
+    color: var(--color-primary);
+}
+
+/* 全体 */
+.audit-detail-container {
+    width: 85%;
+    max-width: 1100px;
+    margin: 30px auto;
+}
+
+/* ページ見出し */
+.audit-detail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+
+.audit-detail-heading h2 {
+    margin: 0 0 6px;
+    font-size: 22px;
+}
+
+.audit-detail-heading p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.log-id {
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background-color: var(--color-bg-card);
+    font-size: 13px;
+}
+
+/* 情報カード */
+.audit-detail-card {
+    margin-bottom: 18px;
+    padding: 20px 24px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background-color: var(--color-bg-card);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+}
+
+.audit-detail-card h3 {
+    margin: 0 0 18px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 16px;
+}
+
+/* 基本情報・実行結果 */
+.audit-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.audit-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.audit-info-item span {
+    color: #777;
+    font-size: 12px;
+}
+
+.audit-info-item strong {
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+/* 操作内容 */
+.operation-description {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background-color: var(--color-header-bg);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* 対象データ */
+.query-params-area {
+    overflow-x: auto;
+}
+
+.target-meta {
+    margin: 0 0 12px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* 対象データテーブル */
+.query-params-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.query-params-table th,
+.query-params-table td {
+    padding: 11px 14px;
+    border: 1px solid var(--color-border);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.query-params-table th {
+    background-color: #f1f3f5;
+    font-weight: 600;
+}
+
+.query-params-table td {
+    background-color: var(--color-bg-card);
+}
+
+/* 変更前後のテーブル */
+.changes-table th,
+.changes-table td {
+    text-align: center;
+}
+
+.changes-table td:nth-child(2) {
+    background-color: #fff8f5;
+}
+
+.changes-table td:nth-child(3) {
+    background-color: #f4faf6;
+}
+
+/* 戻るボタン */
+.audit-detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+.back-button {
+    display: inline-block;
+    padding: 10px 24px;
+    border: 1px solid var(--color-primary);
+    border-radius: 6px;
+    background-color: var(--color-primary);
+    color: #fff;
+    font-size: 14px;
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+}
+
+.back-button:hover {
+    opacity: 0.8;
+}
+
+/* 画面幅が狭い場合 */
+@media (max-width: 700px) {
+    .audit-detail-container {
+        width: 94%;
+    }
+
+    .audit-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .audit-detail-card {
+        padding: 16px;
+    }
+
+    .audit-detail-heading {
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
