@@ -112,4 +112,172 @@ foreach ($calendar_results as $r) {
 </div>
 
 <!-- カレンダー一覧テーブル -->
-<!-- ここから続き -->
+<div class="table-box">
+    <?php if ($cal_count === 0): ?>
+        <?php if ($cal_type === 'custom'): ?>
+            <p>
+                この月には訓練校独自の設定は登録されていません。<br>
+                <spam style="font-size: 0.9rem; color: #64748b;">
+                    ※土日・祝日の登録状況を確認する場合は、上の「表示内容」を「すべての休校日（土日祝含む）」または「すべての学校カレンダー（全日）」に切り替えてください。
+                </spam>
+            </p>
+        <?php else: ?>
+            <p>該当するカレンダーデータがありません。「年度ベース一括生成」からカレンダーを作成してください。</p>
+        <?php endif; ?>
+    <?php else: ?>
+        <table class="management-table">
+            <thead>
+                <tr>
+                    <th class="sticky">日付</th>
+                    <th class="sticky">曜日</th>
+                    <th class="sticky">適用区分</th>
+                    <th class="sticky">授業 / 休校</th>
+                    <th class="sticky">授業時限</th>
+                    <th class="sticky">行事・備考</th>
+                    <th class="sticky">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($calendar_results as $row): ?>
+                    <?php
+                        $c_date = $row['calendar_date'];
+                    $ts         = strtotime($c_date);
+                    $w_idx      = (int)date('w', $ts);
+                    $w_label    = $week_name[$w_idx];
+                    $is_holiday = (int)$row['is_holiday'] === 1;
+                    $start_p    = (int)$row['start_period'];
+                    $end_p      = (int)$row['end_period'];
+                    $row_dept   = (int)$row['department_id'];
+                    $desc       = $row['description'];
+
+                    $row_style = $is_holiday ? 'background-color: #f8fafc; color: #64748b;' : '';
+                    if ($w_idx === 0) {
+                        $row_style = 'background-color: #fef2f2; color: #991b1b;';
+                    } elseif ($w_idx === 6) {
+                        $row_style = 'background-color: #eff6ff; color: #1e40af;';
+                    }
+
+                    $modal_payload = htmlspecialchars(json_encode([
+                        'date'         => $c_date,
+                        'dept_id'      => $cal_dept_id,
+                        'is_holiday'   => $is_holiday ? 1 : 0,
+                        'start_period' => $start_p > 0 ? $start_p : 1,
+                        'end_period'   => $end_p > 0 ? $end_p : 7,
+                        'description'  => $desc,
+                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+                    ?>
+                    <tr style="<?= $row_style ?>">
+                        <td><?= htmlspecialchars($c_date, ENT_QUOTES, 'UTF-8') ?></td>
+                        <td><?= $w_label ?></td>
+                        <td>
+                            <?php if ($row_dept > 0): ?>
+                                <span style="background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">
+                                    <?= htmlspecialchars($orw['department_name'] ?? '学科専用', ENT_QUOTES, 'UTF-8') ?>
+                                </span>
+                            <?php else: ?>
+                                <span style="color: #64748b; font-size: 0.85rem;">全学科共通</span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($is_holiday): ?>
+                                <strong style="color: #dc2626">休校</strong>
+                            <?php else: ?>
+                                <strong style="color: #059669">授業日</strong>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($is_holiday || $start_p <= 0): ?>
+                                -
+                            <?php else: ?>
+                                <?= $start_p ?>~<?= $end_p ?>限 (<?= $end_p - $start_p + 1 ?>時間)
+                            <?php endif; ?>
+                        </td>
+                        <td><?= htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?></td>
+                        <td class="table-actions">
+                            <button type="button" class="edit-btn" data-popup-target="calendar-single-popup" onclick="openCalendarSingleModal(<?= $modal_payload ?>)">編集</button>
+                            
+                            <?php if ($cal_dept_id > 0 && $row_dept === $cal_dept_id): ?>
+                                <form action="manage_admin.php" method="POST" style="display: inline;" onsubmit="return confirm('この日の学科個別設定を解除し、全学科共通設定に戻しますか？');">
+                                    <input type="hidden" name="calendar_action" value="delete_dept_override">
+                                    <input type="hidden" name="target_date" value="<?= htmlspecialchars($c_date, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="target_dept_id" value="<?= $cal_dept_id ?>">
+                                    <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
+                                    <button type="submit" class="delete-btn">共通に戻す</button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+</div>
+
+<!-- =========================================================
+     ポップアップ①：単日の日程設定・変更（休校・部分休校・振替）
+     ========================================================= -->
+<div class="popup-wrapper" id="calendar-single-popup">
+    <div class="popup-inside" style="max-width: 760px;">
+        <div class="popup-close"></div>
+
+        <div id="message">
+            <h3 style="margin-top:0; margin-bottom: 12px;">単日の日程設定・変更</h3>
+            <form action="manage_admin.php"method="POST">
+                <input type="hidden" name="calendar_action" value="save_single">
+                <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
+
+                <table class="management-table add-table">
+                    <thead>
+                        <tr>
+                            <th>対象日付</th>
+                            <th>適応対象</th>
+                            <th>区分</th>
+                            <th>開始～終了時限</th>
+                            <th>行事・備考</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <input type="date" id="single_target_date" value="<?= date('Y-m-d') ?>" required>
+                            </td>
+                            <td>
+                                <select name="target-dept-id" id="single_target_dept">
+                                    <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
+                                    <?php foreach ($department_options as $dp): ?>
+                                        <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <label style="white-space: nowrap; cursor: pointer;">
+                                    <input type="checkbox" id="single_is_holiday" name="is_holiday" value="1" onchange="toggleSinglePeriodInputs()">全日休校にする
+                                </label>
+                            </td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
+                                    <input type="number" id="single_start_period" name="start_period" min="1" max="8" value="1" style="width: 52px;">
+                                    <span>～</span>
+                                    <input type="number" id="single_end_period" name="end_period" min="1" max="8" value="7" style="width: 52px;">
+                                    <span>限</span>
+                                </div>
+                                <span class="tyuuigaki">※午後のみ再開は 5～7限</span>
+                            </td>
+                            <td>
+                                <input type="text" id="single_description" name="description" placeholder="例：台風休校 / 振替授業">
+                            </td>
+                            <td>
+                                <button type="submit" class="add-btn">保存</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </form>
+        </div>
+    </div>
+</div>
