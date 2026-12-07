@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
             }
         }
     } catch (PDOException $e) {
-        $_SESSION['calendar_flash'] = 'エラー: '. $e -> getMessage();
+        $_SESSION['calendar_flash'] = 'エラー: ' . $e->getMessage();
     }
 
     header("Location: manage_admin.php?tab=calendar&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}&ca_type={$redirect_type}");
@@ -138,7 +138,7 @@ $department_id = $selected_department_id;
 $department_filters = [
     'department_number' => $_GET['department_id'] ?? '', //変更11/27
     'department_id'     => $_GET['department_filter_id'] ?? '', //変更11/27
-    'is_active'         => $_GET['is_active'] ?? ''
+    'is_active'         => $_GET['is_active'] ?? '1'
 ];
 
 $department_results = searchDepartments($pdo, null, $department_filters);
@@ -235,7 +235,7 @@ $calendar_results = searchSchoolCalendar($pdo, $cal_filters);
                 </div>
 
                 <!-- 学校カレンダー管理 -->
-                 <div class="tabbody-elem <?= $activeTabId === 'tab-page3' ? 'active' : '' ?>"
+                <div class="tabbody-elem <?= $activeTabId === 'tab-page3' ? 'active' : '' ?>"
                     id="tab-page3">
                     <?php include 'components/_manage_calendar.php'; ?>
                 </div>
@@ -253,6 +253,51 @@ $calendar_results = searchSchoolCalendar($pdo, $cal_filters);
     <script src="js/delete-popup.js" defer></script>
     <script src="js/popup.js" defer></script>
     <script src="js/import_popup_csv.js" defer></script>
+    <script>
+        document.getElementById('grade_count').addEventListener('input', function() {
+            const gradeCount = Number(this.value);
+            const list = document.getElementById('course-requirements-list');
+
+            list.innerHTML = '';
+
+            if (!Number.isInteger(gradeCount) || gradeCount < 1 || gradeCount > 10) {
+                return;
+            }
+
+            for (let grade = 1; grade <= gradeCount; grade++) {
+                const section = document.createElement('div');
+                section.className = 'course-requirement-item';
+
+                section.innerHTML = `
+            <h4>${grade}年次</h4>
+
+            <div>
+                <label>総訓練時間</label>
+                <input
+                    type="number"
+                    name="total_training_hours[]"
+                    min="1"
+                    required>
+                <span>時間</span>
+            </div>
+
+            <div>
+                <label>最大欠席時間</label>
+                <input
+                    type="number"
+                    name="max_absence_hours[]"
+                    min="0"
+                    required>
+                <span>時間</span>
+            </div>
+
+            
+        `;
+
+                list.appendChild(section);
+            }
+        });
+    </script>
 </body>
 
 </html>

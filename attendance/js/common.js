@@ -287,6 +287,46 @@ async function addData(button, config) {
 
         //追加：送信データの確認
         console.log('登録データ:', data);
+
+        // 学年ごとの終了要件を取得
+        //configが終了要件なら
+        if (config.courseRequirements) {
+            const requirementItems = popup.querySelectorAll(
+                '.course-requirement-item'
+            );
+
+            const courseRequirements = [];
+
+            for (const item of requirementItems) {
+                const totalTrainingHours = item.querySelector(
+                    '[name="total_training_hours[]"]'
+                )?.value;
+
+                const maxAbsenceHours = item.querySelector(
+                    '[name="max_absence_hours[]"]'
+                )?.value;
+
+                // 未入力チェック
+                if (
+                    totalTrainingHours === '' ||
+                    totalTrainingHours == null ||
+                    maxAbsenceHours === '' ||
+                    maxAbsenceHours == null
+                ) {
+                    alert('各学年の終了要件を入力してください。');
+                    return;
+                }
+
+                courseRequirements.push({
+                    grade: courseRequirements.length + 1,
+                    total_training_hours: Number(totalTrainingHours),
+                    max_absence_hours: Number(maxAbsenceHours)
+                });
+            }
+
+            data.course_requirements = courseRequirements;
+        }
+
     }
 
     //追加：送信直前のデータ確認

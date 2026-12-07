@@ -184,3 +184,101 @@
     color: #777;
     white-space: nowrap;
 }
+
+#department-popup input {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#department-popup input:focus {
+    outline: none;
+    border-color: #6b9bd2;
+    box-shadow: 0 0 0 3px rgba(107, 155, 210, 0.15);
+}
+
+
+
+/* 終了要件エリア */
+#course-requirements-area {
+    margin-top: 20px;
+}
+
+#course-requirements-area h3 {
+    margin: 0 0 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e5e5e5;
+    font-size: 18px;
+}
+
+/* 学年ごとの入力カード */
+.course-requirement-item {
+    display: grid;
+    grid-template-columns: 100px 1fr 1fr;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+    padding: 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+}
+
+.course-requirement-item h4 {
+    margin: 0;
+    font-size: 15px;
+    color: #444;
+}
+
+/* 各項目 */
+.course-requirement-item > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.course-requirement-item label {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #555;
+}
+
+.course-requirement-item span {
+    flex-shrink: 0;
+    font-size: 14px;
+    font-weight: bold;
+    color: #666;
+}
+
+/* スマートフォンなど画面が狭い場合 */
+@media (max-width: 650px) {
+    #department-popup .popup-inside {
+        width: 95%;
+        padding: 16px;
+    }
+
+    #department-popup .add-table {
+        font-size: 12px;
+    }
+
+    #department-popup .add-table th,
+    #department-popup .add-table td {
+        padding: 6px 4px;
+    }
+
+    .course-requirement-item {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .course-requirement-item h4 {
+        padding-bottom: 6px;
+        border-bottom: 1px solid #ddd;
+    }
+}

@@ -175,6 +175,17 @@ li {
   cursor: pointer;
 }
 
+.edit-btn:hover {
+  background-color: rgba(216,138,153,0.1);
+}
+
+.restore-btn:hover {
+   opacity: 0.8;
+}
+.delete-btn:hover {
+  opacity: 0.8;
+}
+
 .table-actions-top {
   display: flex;
   justify-content: flex-end;
@@ -198,6 +209,18 @@ li {
   cursor: pointer;
 }
 
+.search-btn:hover {
+    opacity: 0.8;
+}
+.clear-btn:hover {
+    opacity: 0.8;
+}
+.add-btn:hover {
+    opacity: 0.8;
+}
+.bulkAdd-btn:hover {
+    opacity: 0.8;
+}
 .management-table .edit-input {
   display: block;
   box-sizing: border-box;

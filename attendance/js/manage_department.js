@@ -6,10 +6,10 @@ const departmentConfig = {
     updateUrl: 'update_department.php',
     updateMessage: '学科情報を更新しました。',
 
-
     // 新規登録の設定
     addUrl: 'add_department.php',
     addMessage: '学科情報を新規登録しました。',
+
     addFields: [
         {
             key: 'department_id',
@@ -20,12 +20,18 @@ const departmentConfig = {
             key: 'department_name',
             elementId: 'department_name',
             required: true
+        },
+        {
+            key: 'grade_count',
+            elementId: 'grade_count',
+            required: true
         }
-    ]
+    ],
+
+    // 終了要件の設定
+    courseRequirements: true
 };
 
-
-// HTMLから呼び出す関数名は今までどおりにする
 function toggleDepartmentEdit(button) {
     return window.commonToggleEdit(button, departmentConfig);
 }
