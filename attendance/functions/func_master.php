@@ -313,8 +313,13 @@ function searchDepartments(PDO $pdo, ?int $department_id, array $filters = []): 
             d.department_id,
             d.user_id,
             d.is_active,
-            d.department_name
+            d.department_name,
+            c.grade,
+            c.total_training_hours,
+            c.max_absence_hours
         FROM department d
+        JOIN course_requirements c
+            ON d.department_id = c.department_id
         WHERE 1 = 1
     ";
 
@@ -343,7 +348,7 @@ function searchDepartments(PDO $pdo, ?int $department_id, array $filters = []): 
         $params[] = (int)$filters['department_id']; //変更11/27
     }
 
-    $sql .= " ORDER BY d.department_id ASC";
+    $sql .= " ORDER BY d.department_id, c.grade";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);

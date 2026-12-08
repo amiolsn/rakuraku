@@ -1,0 +1,99 @@
+
+/* 年度更新画面 */
+.year-update-page {
+    padding-bottom: 40px;
+    color: var(--color-primary);
+}
+
+/* 各セクション */
+.year-update-page .year-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+/* セクション見出し */
+.year-update-page .year-card h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--color-accent);
+    color: var(--color-primary);
+}
+
+/* 年度入力 */
+.year-update-page .year-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.year-update-page input[type="number"] {
+    width: 120px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-border-control);
+    border-radius: 5px;
+    font-size: 16px;
+    color: var(--color-primary);
+}
+
+/* テーブル */
+.year-update-page .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.year-update-page table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.year-update-page th,
+.year-update-page td {
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    text-align: center;
+}
+
+.year-update-page th {
+    background-color: var(--color-header-bg);
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.year-update-page tbody tr:nth-child(even) {
+    background-color: #fafafa;
+}
+
+.year-update-page tbody tr:hover {
+    background-color: var(--color-bg-changed);
+}
+
+/* ボタン */
+.year-update-page button {
+    padding: 10px 20px;
+    border: 1px solid var(--color-accent);
+    border-radius: 5px;
+    background-color: var(--color-primary);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.year-update-page button:hover {
+    background-color: var(--color-primary-dark);
+}
+
+/* エラーメッセージ */
+.year-update-page .error-message {
+    padding: 14px;
+    border-left: 4px solid var(--color-danger);
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger);
+    border-radius: 4px;
+}

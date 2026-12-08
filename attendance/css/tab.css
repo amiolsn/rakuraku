@@ -240,3 +240,62 @@ li {
   border-color: #d88a99;
 }
 
+.management-table .requirement-table{
+  padding: 0;
+}
+
+.requirement-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+/* テーブルヘッダー1段目 */
+.management-table thead tr:first-child th {
+    position: sticky;
+    top: -2px;
+    z-index: 3;
+}
+
+/* テーブルヘッダー2段目 */
+.management-table thead tr:nth-child(2) th {
+    position: sticky;
+    top: 48px; /* 1段目の高さに合わせる */
+    z-index: 3;
+}
+
+/* 学科単位の交互背景色 */
+.management-table tbody tr.odd-row td {
+    background-color: #fff;
+}
+
+.management-table tbody tr.even-row td {
+    background-color: var(--color-header-bg);
+}
+
+/* 終了要件のセルは交互色にしない */
+.requirement-table .management-table tbody td:nth-child(5),
+.requirement-table .management-table tbody td:nth-child(6),
+.requirement-table .management-table tbody td:nth-child(7) {
+    background-color: #fff;
+}
+
+/* 終了要件は常に同じ背景色 */
+.management-table tbody td.requirement-cell {
+    background-color: #fff;
+}
+/* .department-table .management-table thead th {
+position: sticky;
+} */
+
+/* .requirement-table th,
+.requirement-table td {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    white-space: nowrap;
+}
+
+.requirement-table th {
+    background-color: #f5f7fa;
+    font-weight: normal;
+} */

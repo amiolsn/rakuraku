@@ -10,7 +10,7 @@ require_once 'functions.php';
 
 <head>
     <meta charset="UTF-8">
-    <title>らくらく出席簿 - 出欠入力</title>
+    <title>らくらく出席簿 - 管理者メニュー</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/admin-menu.css">
 
@@ -68,6 +68,19 @@ require_once 'functions.php';
                     <path d="M8 13h8M8 17h8M8 9h2" />
                 </svg>
                 <span>監査ログ</span>
+            </a>
+
+            <!-- 年度更新 -->
+            <a href="year_update.php" class="admin-menu-item">
+                <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 8v4l3 2" />
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" />
+                    <path d="M21 3v5h-5" />
+                </svg>
+                <span>年度更新</span>
             </a>
         </div>
     </div>
