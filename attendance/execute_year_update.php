@@ -41,6 +41,52 @@ if (
 $fromFiscalYear = (int)$inputYear;
 $toFiscalYear = $fromFiscalYear + 1;
 
+// 現在の学校年度を取得（4月始まり）
+$today = new DateTimeImmutable(
+    'now',
+    new DateTimeZone('Asia/Tokyo')
+);
+
+$currentFiscalYear = (int)$today->format('Y');
+
+if ((int)$today->format('n') < 4) {
+    $currentFiscalYear--;
+}
+
+//入力された年度が現在の学校年度と一致するか確認する
+// 入力された年度が現在の学校年度と一致するか確認する
+if ($fromFiscalYear !== $currentFiscalYear) {
+    http_response_code(400);
+?>
+    <!DOCTYPE html>
+    <html lang="ja">
+
+    <head>
+        <meta charset="UTF-8">
+        <title>年度更新エラー</title>
+        <link rel="stylesheet" href="css/style.css">
+    </head>
+
+    <body>
+        <?php require_once 'components/header.php'; ?>
+
+        <main class="admin-body">
+            <h2>年度更新エラー</h2>
+
+            <p class="error-message">
+                現在の学校年度と入力された年度が一致しないため、
+                年度更新を実行できません。
+            </p>
+
+            <a href="year_update.php">年度更新ページに戻る</a>
+        </main>
+    </body>
+
+    </html>
+<?php
+    exit;
+}
+
 $lockAcquired = false;
 $message = '';
 $success = false;
@@ -51,7 +97,7 @@ try {
 
     // 同時実行を防止するためのMySQLロック
     $stmt = $pdo->query(
-        "SELECT GET_LOCK('rakuraku_annual_update', 10)"
+        "SELECT GET_LOCK('rakuraku_year_update', 10)"
     );
 
     if ((int)$stmt->fetchColumn() !== 1) {
@@ -80,12 +126,8 @@ try {
 
         if (
             is_array($logData) &&
-            isset(
-                $logData['from_fiscal_year'],
-                $logData['to_fiscal_year']
-            ) &&
-            (int)$logData['from_fiscal_year'] === $fromFiscalYear &&
-            (int)$logData['to_fiscal_year'] === $toFiscalYear
+            isset($logData['from_fiscal_year']) &&
+            (int)$logData['from_fiscal_year'] === $fromFiscalYear
         ) {
             throw new RuntimeException(
                 'この年度更新はすでに実行されています。'
@@ -269,7 +311,7 @@ try {
     // MySQLロックを解放
     if ($lockAcquired) {
         $pdo->query(
-            "SELECT RELEASE_LOCK('rakuraku_annual_update')"
+            "SELECT RELEASE_LOCK('rakuraku_year_update')"
         );
     }
 }
