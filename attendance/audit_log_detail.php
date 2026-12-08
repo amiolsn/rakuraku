@@ -66,6 +66,8 @@ function getFieldLabel(string $field): string
         'target_date' => '対象日',
         'record_count' => '対象件数',
         'student_ids' => '対象生徒ID一覧',
+        'total_training_hours' => '総訓練時間',
+        'max_absence_hours' => '最大欠席時間',
     ];
     return $labels[$field] ?? $field;
 }
@@ -88,16 +90,15 @@ function getActionLabel(string $action): string
 }
 
 // query_paramsを表形式で表示する
+
+// query_paramsを表形式で表示する
 function renderQueryParams(array $params, string $logActionType): void
 {
     // ログイン・ログアウト・ログイン失敗の場合
     if (in_array($logActionType, ['LOGIN', 'LOGOUT', 'LOGIN_FAILED'], true)) {
 
         echo '<table class="query-params-table">';
-        echo '<tr>';
-        echo '<th>項目</th>';
-        echo '<th>内容</th>';
-        echo '</tr>';
+        echo '<tr><th>項目</th><th>内容</th></tr>';
 
         echo '<tr>';
         echo '<td>ログインID</td>';
@@ -108,12 +109,17 @@ function renderQueryParams(array $params, string $logActionType): void
 
         return;
     }
-    //更新処理の場合
-    if (isset($params['changes']) && is_array($params['changes'])) {
+
+    // 更新処理の場合
+    if (
+        isset($params['changes']) ||
+        isset($params['course_requirements'])
+    ) {
 
         // 対象データの情報
         foreach ($params as $key => $value) {
-            if ($key === 'changes') {
+
+            if (in_array($key, ['changes', 'course_requirements'], true)) {
                 continue;
             }
 
@@ -125,24 +131,67 @@ function renderQueryParams(array $params, string $logActionType): void
             echo '</p>';
         }
 
-        echo '<table class="query-params-table changes-table">';
-        echo '<tr>';
-        echo '<th>変更項目</th>';
-        echo '<th>変更前</th>';
-        echo '<th>変更後</th>';
-        echo '</tr>';
+        // 通常の変更項目
+        if (!empty($params['changes']) && is_array($params['changes'])) {
 
-        foreach ($params['changes'] as $field => $change) {
+            echo '<h4>基本情報の変更</h4>';
+
+            echo '<table class="query-params-table changes-table">';
             echo '<tr>';
-            echo '<td>' . h(getFieldLabel($field)) . '</td>';
-
-            echo '<td>' . h($change['before'] ?? '') . '</td>';
-            echo '<td>' . h($change['after'] ?? '') . '</td>';
-
+            echo '<th>変更項目</th>';
+            echo '<th>変更前</th>';
+            echo '<th>変更後</th>';
             echo '</tr>';
+
+            foreach ($params['changes'] as $field => $change) {
+
+                echo '<tr>';
+                echo '<td>' . h(getFieldLabel($field)) . '</td>';
+                echo '<td>' . h($change['before'] ?? '') . '</td>';
+                echo '<td>' . h($change['after'] ?? '') . '</td>';
+                echo '</tr>';
+            }
+
+            echo '</table>';
         }
-        echo '</table>';
+
+        // 終了要件の変更
+        if (
+            !empty($params['course_requirements']) &&
+            is_array($params['course_requirements'])
+        ) {
+
+            echo '<h4>終了要件の変更</h4>';
+
+            echo '<table class="query-params-table changes-table requirement-changes-table">';
+            echo '<tr>';
+            echo '<th>学年</th>';
+            echo '<th>変更項目</th>';
+            echo '<th>変更前</th>';
+            echo '<th>変更後</th>';
+            echo '</tr>';
+
+            foreach ($params['course_requirements'] as $grade => $changes) {
+
+                if (!is_array($changes)) {
+                    continue;
+                }
+
+                foreach ($changes as $field => $change) {
+
+                    echo '<tr>';
+                    echo '<td>' . h($grade) . '年</td>';
+                    echo '<td>' . h(getFieldLabel($field)) . '</td>';
+                    echo '<td>' . h($change['before'] ?? '') . '</td>';
+                    echo '<td>' . h($change['after'] ?? '') . '</td>';
+                    echo '</tr>';
+                }
+            }
+
+            echo '</table>';
+        }
     } else {
+
         // 新規登録などの場合
         echo '<table class="query-params-table">';
         echo '<tr>';
@@ -151,6 +200,7 @@ function renderQueryParams(array $params, string $logActionType): void
         echo '</tr>';
 
         foreach ($params as $key => $value) {
+
             echo '<tr>';
             echo '<td>' . h(getFieldLabel($key)) . '</td>';
 

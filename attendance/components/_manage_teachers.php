@@ -114,7 +114,7 @@
                     <th class="sticky">教員番号</th>
                     <th class="sticky">教員氏名</th>
                     <th class="sticky">学科名</th>
-                    <th class="sticky"></th>
+                    <th class="sticky">操作</th>
                 </tr>
             </thead>
             <tbody>

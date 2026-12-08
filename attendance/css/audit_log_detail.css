@@ -128,18 +128,28 @@
     background-color: var(--color-bg-card);
 }
 
-/* 変更前後のテーブル */
-.changes-table th,
-.changes-table td {
-    text-align: center;
-}
 
+
+/* 通常の変更履歴 */
 .changes-table td:nth-child(2) {
     background-color: #fff8f5;
 }
 
 .changes-table td:nth-child(3) {
     background-color: #f4faf6;
+}
+
+.requirement-changes-table td:nth-child(2) {
+    background-color: white;
+}
+
+/* 終了要件の変更履歴 */
+.requirement-changes-table td:nth-child(3) {
+    background-color: #f4faf6;
+}
+
+.requirement-changes-table td:nth-child(4) {
+    background-color: #fff8f5;
 }
 
 /* 戻るボタン */

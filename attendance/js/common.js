@@ -34,70 +34,83 @@ function validateFullName(name) {
     return /^\S+　\S+$/u.test(name);
 }
 
+/**
+ * 編集対象の行を取得
+ * 終了要件がある場合は同じ学科の行をすべて取得する
+ */
+function getEditRows(button, config) {
+    const row = button.closest('tr');
+
+    if (!config.courseRequirements) {
+        return [row];
+    }
+
+    const departmentId = row.dataset[config.rowIdAttribute];
+
+    return Array.from(
+        row.closest('tbody').querySelectorAll('tr')
+    ).filter(targetRow =>
+        targetRow.dataset[config.rowIdAttribute] === departmentId
+    );
+}
+
 
 /**
  * 編集モード切替・保存
  */
 //config：編集対象の項目や設定情報をまとめたオブジェクト。
 async function commonToggleEdit(button, config) {
-    console.log('渡されたconfig:', config);
-    console.log('configのキー:', Object.keys(config));
-    console.log('statusField:', config.statusField);
+    const rows = getEditRows(button, config);
 
-    //編集対象の行とセルを取得
-    const row = button.closest('tr');//行
-    const cells = row.querySelectorAll('.editable');//セル
-
-    //現在の表示（押したときの表示）が保存ではないつまり「編集」のとき
     if (button.textContent !== '保存') {
-        //各セルを編集可能な状態にする
-        cells.forEach(cell => {
-            const field = cell.dataset.field;//HTMLの data-field 属性から項目名を取得
-            let original = cell.textContent.trim();//セル内の文字列を取得し、前後の空白を取り除く
 
-            //在校状況の値を取得する
-            //現在のセルが在校状況の項目だった場合、data-status 属性から値を取得
-            if (config.statusField === field) {
-                original = cell.dataset.status;
-            } else if (
-                config.emptyAsBlankFields?.includes(field) && original === '-') {
-                //空欄を「-」として表示している項目に対応する
-                original = '';
-            }
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('.editable');
 
-            //編集前の値を保存する
-            //編集をキャンセルしたときに元の表示へ戻すために使用
-            cell.dataset.original = original;
+            cells.forEach(cell => {
+                const field = cell.dataset.field;
+                let original = cell.textContent.trim();
 
-            //現在のセルが在校状況の項目だった場合、在校状況をラジオボタンに切り替える
-            if (config.statusField === field) {
+                if (
+                    config.statusField === field
+                ) {
+                    original = cell.dataset.status;
 
-                //map()：選択肢ごとにHTMLを生成する。
-                cell.innerHTML = config.statusOptions.map(option => `
-                    <label>
-                        <input type="radio"
-                            name="${config.statusField}_${row.dataset[config.rowIdAttribute]}"
-                            value="${option.value}"
-                            ${original === option.value ? 'checked' : ''}>
-                        ${option.label}
-                    </label>
-                `).join('');
-            } else {
-                //通常の項目をテキスト入力欄に切り替える
-                const input = document.createElement('input');
-                input.type = 'text';
-                input.className = 'edit-input';
-                input.value = original;
-                cell.replaceChildren(input);
-            }
+                } else if (
+                    config.emptyAsBlankFields?.includes(field) &&
+                    original === '-'
+                ) {
+                    original = '';
+                }
+
+                cell.dataset.original = original;
+
+                if (config.statusField === field) {
+                    cell.innerHTML = config.statusOptions.map(option => `
+                        <label>
+                            <input type="radio"
+                                name="${config.statusField}_${row.dataset[config.rowIdAttribute]}"
+                                value="${option.value}"
+                                ${original === option.value ? 'checked' : ''}>
+                            ${option.label}
+                        </label>
+                    `).join('');
+
+                } else {
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'edit-input';
+                    input.value = original;
+
+                    cell.replaceChildren(input);
+                }
+            });
         });
 
-        //ボタンの表示を「保存」に変更する
         button.textContent = '保存';
         return;
     }
 
-    //保存処理を実行する
     await saveData(button, config);
 }
 
@@ -106,80 +119,121 @@ async function commonToggleEdit(button, config) {
  */
 //config：編集対象の項目や設定情報をまとめたオブジェクト。
 function cancelEdit(button, config) {
-    //編集対象の行を取得
-    const row = button.closest('tr');
+    const rows = getEditRows(button, config);
 
-    //編集可能なセルを取得して繰り返し処理する
-    row.querySelectorAll('.editable').forEach(cell => {
-        const original = cell.dataset.original;//cell.dataset.original：編集前に保存しておいた値を取得する。
-        const field = cell.dataset.field;//cell.dataset.field：セルの項目名を取得する。
+    rows.forEach(row => {
+        row.querySelectorAll('.editable').forEach(cell => {
+            const original = cell.dataset.original;
+            const field = cell.dataset.field;
 
-        if (field === config.statusField) {
-            // 在校状況を元の表示文字列に戻す
-            //find()：条件に一致する要素を1つ取得する。
-            const option = config.statusOptions.find(
-                option => option.value === original//option.value === original：選択肢の値と編集前の値が一致するか確認する。
-            );
+            if (field === config.statusField) {
+                const option = config.statusOptions.find(
+                    option => option.value === original
+                );
 
-            //option?.label：該当する選択肢の表示名を取得する。
-            cell.textContent = option?.label ?? original;
+                cell.textContent = option?.label ?? original;
 
-        } else {
-            // 通常の入力項目を元の値に戻す
-            cell.textContent =
-                config.emptyAsBlankFields?.includes(field) && original === ''
-                    ? '-'
-                    : original;
-        }
+            } else {
+                cell.textContent =
+                    config.emptyAsBlankFields?.includes(field) &&
+                        original === ''
+                        ? '-'
+                        : original;
+            }
 
-        // 保存していた元の値を削除
-        delete cell.dataset.original;
+            delete cell.dataset.original;
+        });
     });
 
-    // ボタンの文字を編集に戻す
     button.textContent = '編集';
 }
+
 
 /**
  * 編集内容を保存
  */
 async function saveData(button, config) {
-    const row = button.closest('tr');
-    const id = row.dataset[config.rowIdAttribute];
+    const rows = getEditRows(button, config);
+    const id = rows[0].dataset[config.rowIdAttribute];
+
     const changes = {};
+    const requirementChanges = {};
 
-    row.querySelectorAll('.editable').forEach(cell => {
-        const field = cell.dataset.field;
-        let value;
+    rows.forEach(row => {
+        row.querySelectorAll('.editable').forEach(cell => {
+            const field = cell.dataset.field;
+            const original = cell.dataset.original;
 
-        if (field === config.statusField) {
-            value = cell.querySelector('input:checked')?.value
-                ?? cell.dataset.original;
-        } else {
-            value = cell.querySelector('.edit-input').value.trim();
-        }
+            let value;
 
-        if (value !== cell.dataset.original) {
-            changes[field] = value;
-        }
+            if (field === config.statusField) {
+                value = cell.querySelector('input:checked')?.value
+                    ?? original;
+            } else {
+                value = cell.querySelector('.edit-input').value.trim();
+            }
+
+            // 終了要件の場合
+            if (config.courseRequirements && cell.dataset.grade) {
+                const grade = cell.dataset.grade;
+
+                if (!requirementChanges[grade]) {
+                    requirementChanges[grade] = {
+                        grade: Number(grade)
+                    };
+                }
+
+                if (value !== original) {
+                    requirementChanges[grade][field] = value;
+                }
+
+            } else if (value !== original) {
+                // 通常の編集項目
+                changes[field] = value;
+            }
+        });
     });
 
-    if (Object.keys(changes).length === 0) {
+    // 変更された終了要件だけ配列にする
+    const courseRequirements = Object.values(requirementChanges)
+        .filter(requirement =>
+            Object.keys(requirement).length > 1
+        );
+
+    if (
+        Object.keys(changes).length === 0 &&
+        courseRequirements.length === 0
+    ) {
         alert('変更された情報はありません。');
-        //編集モードを終了したい
         cancelEdit(button, config);
         return;
     }
-    //追加：氏名チェックの確認
-    console.log('fullNameField:', config.fullNameField);
-    console.log('changes:', changes);
-    console.log('氏名の変更値:', changes[config.fullNameField]);
 
-    //氏名の入力形式をチェックする
-    if (config.fullNameField && changes[config.fullNameField] !== undefined) {
+    // 氏名の入力形式チェック
+    if (
+        config.fullNameField &&
+        changes[config.fullNameField] !== undefined
+    ) {
         if (!validateFullName(changes[config.fullNameField])) {
             alert('氏名は姓と名の間に全角スペースを１つ入れてください。例：山田　太郎');
-            return
+            return;
+        }
+    }
+
+    // 終了要件の数値チェック
+    for (const requirement of courseRequirements) {
+        for (const field of [
+            'total_training_hours',
+            'max_absence_hours'
+        ]) {
+            if (
+                requirement[field] !== undefined &&
+                (!/^\d+$/.test(requirement[field]) ||
+                    Number(requirement[field]) < 0)
+            ) {
+                alert('終了要件には0以上の整数を入力してください。');
+                return;
+            }
         }
     }
 
@@ -188,27 +242,25 @@ async function saveData(button, config) {
     try {
         const data = {
             [config.idKey]: id,
-            changes: changes
+            changes: changes,
+            course_requirements: courseRequirements
         };
 
-        console.log('更新URL:', config.updateUrl);
         console.log('送信データ:', data);
 
-        await postJson(config.updateUrl, {
-            [config.idKey]: id,
-            changes: changes
-        });
+        await postJson(config.updateUrl, data);
 
         alert(config.updateMessage);
         location.reload();
+
     } catch (error) {
         console.error(error);
         alert(error.message || '通信エラーが発生しました。');
+
     } finally {
         button.disabled = false;
     }
 }
-
 
 /**
  * 新規登録:新規登録フォームに入力された情報を取得し、入力チェックを行ったうえで、PHPにJSON形式で送信してデータベースに登録する処理
