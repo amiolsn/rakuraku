@@ -281,3 +281,170 @@ foreach ($calendar_results as $r) {
         </div>
     </div>
 </div>
+
+<!-- =========================================================
+     ポップアップ②：期間一括変更（長期休暇・時限変更）
+     ========================================================= -->
+<div class="popup-wrapper" id="calendar-range-popup">
+    <div class="popup-inside" style="max-width: 780px;">
+        <div class="popup-close"></div>
+
+        <div id="message">
+            <h3 style="margin-top: 0; margin-bottom: 12px;">期間一括変更(長期休暇・時限変更)</h3>
+            <form action="manage_admin.php" method="POST">
+                <input type="hidden" name="calendar_action" value="save_range">
+                <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
+
+                <table class="management-table add-table">
+                    <thead>
+                        <tr>
+                            <th>開始日 ～ 終了日</th>
+                            <th>運用対象</th>
+                            <th>変更内容</th>
+                            <th>変更後時限</th>
+                            <th>行事・備考</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 4px;">
+                                    <input type="date" name="range_start" required>
+                                    <span>～</span>
+                                    <input type="date" name="range_end" required>
+                                </div>
+                            </td>
+                            <td>
+                                <select name="target_dept_id">
+                                    <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
+                                    <?php foreach ($department_options as $dp): ?>
+                                        <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <select name="range_mode" id="range_mode_select" onchange="toggleRangePeriodInput()">
+                                    <option value="holiday">期間すべて休校にする</option>
+                                    <option value="period">授業日の最大時限を変更</option>
+                                </select>
+                            </td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
+                                    <input type="number" id="range_max_period" name="new_max_period" min="1" max="8" value="7" style="width: 55px;" disabled>
+                                    <span>限まで</span>
+                                </div>
+                            </td>
+                            <td>
+                                <input type="text" name="description" placeholder="例：夏休み / 台風振替">
+                            </td>
+                            <td>
+                                <button type="submit" class="add-btn">一括更新</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- =========================================================
+     ポップアップ③：年度ベース一括生成（土日・祝日自動判定）
+     ========================================================= -->
+<div class="popup-wrapper" id="calendar-bulk-popup">
+    <div class="popup-inside" style="max-width: 720px;">
+        <div id="message">
+            <h3 style="margin-top: 0; margin-bottom: 12px;">年度ベースカレンダー一括作成</h3>
+            <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px;">
+                指定した期間の平日を通常授業日、土日および日本の祝日（振替休日・国民の休日・慰霊の日を含む）を休校日として一括作成します。
+            </p>
+            <form action="manage_admin.php" method="POST" onsubmit="return confirm('指定期間のカレンダーをベース状態（平日授業・土日祝休校）で生成・上書きします。よろしいですか？');">
+                <input type="hidden" name="calendar_action" value="generate_base">
+                <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect-dept" value="<?= $cal_dept_id ?>">
+
+                <table class="management-table add-table">
+                    <thead>
+                        <tr>
+                            <th>開始日</th>
+                            <th>終了日</th>
+                            <th>対象</th>
+                            <th>標準時間数</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <input type="date" name="gen_start" value="<?= date('Y') ?>-04-01" required>
+                            </td>
+                            <td>
+                                <input type="date" name="gen_end" value="<?= (int)date('Y') + 1 ?>-03-31" required>
+                            </td>
+                            <td>
+                                <select name="target_dept_id">
+                                    <option value="0">全学科共通</option>
+                                    <?php foreach ($department_options as $dp): ?>
+                                        <option value="<?= (int)$dp['department_id'] ?>">
+                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
+                                    <input type="number" name="gen_max_period" min="1" max="8" value="7" style="width: 55px;" required>
+                                    <span>限</span>
+                                </div>
+                            </td>
+                            <td>
+                                <button type="submit" class="add-btn">生成実行</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleSinglePeriodInputs() {
+        const isHoliday = document.getElementById('single_is_holiday').checked;
+        document.getElementById('single_start_period').disabled = isHoliday;
+        document.getElementById('single_end_period').disabled = isHoliday;
+    }
+
+    function toggleRangePeriodInput() {
+        const mode = document.getElementById('range_mode_select').value;
+        document.getElementById('range_max_period').disabled = (mode !== 'period');
+    }
+    function openCalendarSingleModal(data = null) {
+        const dateInput = document.getElementById('single_target_date');
+        const deptSelect = document.getElementById('single_target_dept');
+        const holCheck = document.getElementById('single_is_holiday');
+        const startInput = document.getElementById('single_start_period');
+        const endInput = document.getElementById('single_end_period');
+        const descInput = document.getElementById('single_description');
+
+        if (data) {
+            dateInput.value = data.date;
+            deptSelect.value = String(data.dept_id);
+            holCheck.value = (data.is_holiday === 1);
+            startInput.value = data.start_period;
+            endInput.value = data.end_period;
+            descInput.value = data.description;
+        } else {
+            dateInput.value = '<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>';
+            deptSelect.value = '<?= $cal_dept_id ?>';
+            holCheck.value = false;
+            startInput.value = 1;
+            endInput.value = 7;
+            descInput.value = '';
+        }
+        toggleSinglePeriodInputs();
+    }
+</script>
