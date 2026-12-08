@@ -153,6 +153,27 @@ function getAuditTarget(string $queryParams): string
         'login_id'        => 'アカウント',
     ];
 
+    // 年度更新の場合
+    if (
+        isset($params['from_fiscal_year']) &&
+        isset($params['to_fiscal_year'])
+    ) {
+        return '生徒';
+    }
+
+    // 出欠関連の場合
+    $attendanceFields = [
+        'target_date',
+        'record_count',
+        'student_ids',
+    ];
+
+    foreach ($attendanceFields as $field) {
+        if (array_key_exists($field, $params)) {
+            return '出欠';
+        }
+    }
+
     foreach ($targetFields as $field => $label) {
         if (!empty($params[$field])) {
             return $label;

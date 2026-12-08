@@ -1,6 +1,23 @@
 <?php
 // audit_log_detail.php
-// 監査ログの詳細表示
+
+/**
+ * 監査ログ詳細画面
+ *
+ * 【関数一覧】
+ * h()                  : HTML出力用に文字列をエスケープする
+ * getFieldLabel()      : 項目名を日本語に変換する
+ * getActionLabel()     : 操作種別を日本語に変換する
+ * renderQueryParams()  : 操作パラメータを表形式で表示する
+ *
+ * 【主な処理】
+ * 1. データベース・認証関連ファイルの読み込み
+ * 2. URLから監査ログIDを取得
+ * 3. 指定された監査ログを取得
+ * 4. query_paramsをJSONとして読み込む
+ * 5. 監査ログの基本情報・操作内容・対象データを表示
+ * 6. 実行結果を表示
+ */
 
 require_once 'db.php';
 require_once 'auth.php';
@@ -68,6 +85,10 @@ function getFieldLabel(string $field): string
         'student_ids' => '対象生徒ID一覧',
         'total_training_hours' => '総訓練時間',
         'max_absence_hours' => '最大欠席時間',
+        'from_fiscal_year' => '更新前年度',
+        'to_fiscal_year'   => '更新後年度',
+        'promotion_count'  => '進級人数',
+        'graduation_count' => '卒業・退校人数',
     ];
     return $labels[$field] ?? $field;
 }
@@ -88,8 +109,6 @@ function getActionLabel(string $action): string
 
     return $labels[$action] ?? $action;
 }
-
-// query_paramsを表形式で表示する
 
 // query_paramsを表形式で表示する
 function renderQueryParams(array $params, string $logActionType): void
