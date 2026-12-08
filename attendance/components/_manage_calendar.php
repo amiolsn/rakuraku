@@ -33,40 +33,51 @@ unset($_SESSION['calendar_flash']);
 ?>
 
 <style>
-/* 集計画面と統一した月ナビゲーションボタンスタイル */
+/* 集計画面と統一した月・年度ナビゲーションボタンスタイル */
 .cal-month-nav {
     display: flex;
     align-items: center;
-    gap: 6px;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+.cal-month-nav input[type="month"],
+.cal-month-nav select {
+    width: auto !important;
+    padding: 7px 10px;
+    border: 1px solid #ced4da;
+    border-radius: 5px;
+    background-color: #ffffff;
+    color: var(--color-primary, #334155);
+    font-size: 14px;
+    line-height: 1.4;
 }
 .cal-btn-nav {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 12px;
+    padding: 8px 12px;
     background-color: #ffffff;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 0.85rem;
+    color: var(--color-primary, #334155);
+    border: 1px solid #ced4da;
+    border-radius: 5px;
+    font-size: 13px;
     font-weight: 500;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color 0.15s, border-color 0.15s;
+    transition: background-color 0.2s;
 }
 .cal-btn-nav:hover {
-    background-color: #f1f5f9;
-    border-color: #94a3b8;
+    background-color: #f1f3f5;
 }
 .cal-btn-today {
-    background-color: #334155;
+    background-color: var(--color-primary, #334155);
     color: #ffffff;
-    border-color: #334155;
+    border-color: var(--color-primary, #334155);
 }
 .cal-btn-today:hover {
-    background-color: #1e293b;
-    border-color: #1e293b;
+    opacity: 0.85;
+    background-color: var(--color-primary, #334155);
 }
 
 /* ポップアップ内の縦型フォームテーブル調整 */
@@ -125,7 +136,7 @@ unset($_SESSION['calendar_flash']);
 
 <!-- 上部アクションボタン -->
 <div class="table-actions-top">
-   <button type="button" class="add-btn" data-popup-target="calendar-single-popup" onclick="openCalendarSingleModal()">単日の日程設定・変更</button>
+   <button type="button" class="add-btn" onclick="openCalendarSingleModal()">単日の日程設定・変更</button>
    <button type="button" class="add-btn" data-popup-target="calendar-range-popup">期間一括変更（休暇・時限変更）</button>
    <button type="button" class="bulkAdd-btn" data-popup-target="calendar-bulk-popup">年度ベース一括生成</button>
 </div>
@@ -150,11 +161,11 @@ unset($_SESSION['calendar_flash']);
                     <?php if ($cal_period_mode === 'month'): ?>
                         <div class="form-group">
                             <label for="cal_month">対象年月</label>
-                            <div class="cla_month">
-                                <a href="manage_admin.php?tab=calendar&cal_period_mode=month&cal_=<?= $prev_cal_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav">◀ 前月</a>
+                            <div class="cal-month-nav">
+                                <button type="button" class="cal-btn-nav" onclick="moveCalMonth(-1)" title="前月へ">◀ 前月</button>
                                 <input type="month" id="cal_month" name="cal_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>" onchange="this.form.submit()">
-                                <a href="manage_admin.php?tab=calendar&cal_period_mode=month&cal_month=<?= $next_cal_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav">翌月 ▶</a>
-                                <a href="manage_admin.php?tab=calendar$cal_period_mode=month&cal_month=<?= $current_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav cal-btn-today">今月</a>
+                                <button type="button" class="cal-btn-nav" onclick="moveCalMonth(1)" title="翌月へ">翌月 ▶</button>
+                                <button type="button" class="cal-btn-nav cal-btn-today" onclick="goCurrentCalMonth()">今月</button>
                             </div>
                         </div>
                     <?php else: ?>
@@ -164,13 +175,11 @@ unset($_SESSION['calendar_flash']);
                                 <select name="cal_fy" id="cal_fy" onchange="this.form.submit()">
                                     <?php for ($y = $current_fy - 1; $y <= $current_fy + 2; $y++): ?>
                                         <option value="<?= $y ?>" <?= $cal_fy === $y ? 'selected' : '' ?>>
-                                            <?= $y ?>年度 ( <?= $y ?>/04 ～ <?= $y ?>/03 )
+                                            <?= $y ?>年度 ( <?= $y ?>/04 ～ <?= $y + 1 ?>/03 )
                                         </option>
                                     <?php endfor; ?>
                                 </select>
-                                <?php if ($cal_fy !== $current_fy): ?>
-                                    <a href="manage_admin.php?tab=calendar$cal_period_mode=year&cal_fy=<?= $cal_fy ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav cal-btn-today">今年度</a>
-                                <?php endif; ?>
+                                <a href="manage_admin.php?tab=calendar&cal_period_mode=year&cal_fy=<?= $current_fy ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav cal-btn-today">今年度</a>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -307,7 +316,7 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
                         </td>
                         <td><?= htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="table-actions">
-                            <button type="button" class="edit-btn" data-popup-target="calendar-single-popup" onclick="openCalendarSingleModal(<?= $modal_payload ?>)">編集</button>
+                            <button type="button" class="edit-btn" onclick="openCalendarSingleModal(<?= $modal_payload ?>)">編集</button>
                             
                             <?php if ($cal_dept_id > 0 && $row_dept === $cal_dept_id): ?>
                                 <form action="manage_admin.php" method="POST" style="display: inline;" onsubmit="return confirm('この日の学科個別設定を解除し、全学科共通設定に戻しますか？');">
@@ -337,8 +346,8 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
         <div class="popup-close">×</div>
 
         <div id="message">
-            <h3 style="margin-top:0; margin-bottom: 12px;">単日の日程設定・変更</h3>
-            <form action="manage_admin.php"method="POST">
+            <h3 id="single_popup_title" style="margin-top:0; margin-bottom: 12px;">単日の日程設定・変更</h3>
+            <form action="manage_admin.php" method="POST">
                 <input type="hidden" name="calendar_action" value="save_single">
                 <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="redirect_fy" value="<?= $cal_fy ?>">
@@ -349,7 +358,7 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
                     <tr>
                         <th>対象日付</th>
                         <td>
-                            <input type="date" id="single_target_date" name="target_date" value="<?= date('Y-m-d') ?>" required>
+                            <input type="date" id="single_target_date" name="target_date" value="<?= date('Y-m-d') ?>" onchange="onSingleDateChange()" required>
                         </td>
                     </tr>
                     <tr>
@@ -481,7 +490,7 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
      ========================================================= -->
 <div class="popup-wrapper" id="calendar-bulk-popup">
     <div class="popup-inside cal-popup-box">
-        <div class="popup-class">×</div>
+        <div class="popup-close">×</div>
         <div id="message">
             <h3 style="margin-top: 0; margin-bottom: 8px;">年度ベースカレンダー一括生成</h3>
             <p style="font-size: 0.85rem; color: #475569; margin-bottom: 16px;">
@@ -490,7 +499,7 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
             <form action="manage_admin.php" method="POST" onsubmit="return confirm('指定期間のカレンダーをベース状態（平日授業・土日祝休校）で生成・上書きします。よろしいですか？');">
                 <input type="hidden" name="calendar_action" value="generate_base">
                 <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="redirect-fy" value="<?= $cal_fy ?>">
+                <input type="hidden" name="redirect_fy" value="<?= $cal_fy ?>">
                 <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
 
@@ -537,7 +546,22 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
     </div>
 </div>
 
+<?php
+$calendar_map_for_js = [];
+foreach ($calendar_results as $r) {
+    $calendar_map_for_js[$r['calendar_date']] = [
+        'date'         => $r['calendar_date'],
+        'dept_id'      => $cal_dept_id,
+        'is_holiday'   => (int)$r['is_holiday'] === 1 ? 1 : 0,
+        'start_period' => (int)$r['start_period'] > 0 ? (int)$r['start_period'] : 1,
+        'end_period'   => (int)$r['end_period'] > 0 ? (int)$r['end_period'] : 7,
+        'description'  => $r['description'] ?? '',
+    ];
+}
+?>
 <script>
+    const existingCalendarMap = <?= json_encode($calendar_map_for_js, JSON_UNESCAPED_UNICODE) ?>;
+
     function toggleSinglePeriodInputs() {
         const isHoliday = document.getElementById('single_is_holiday').checked;
         document.getElementById('single_start_period').disabled = isHoliday;
@@ -548,29 +572,151 @@ $period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
         const mode = document.getElementById('range_mode_select').value;
         document.getElementById('range_max_period').disabled = (mode !== 'period');
     }
-    function openCalendarSingleModal(data = null) {
-        const dateInput = document.getElementById('single_target_date');
-        const deptSelect = document.getElementById('single_target_dept');
-        const holCheck = document.getElementById('single_is_holiday');
-        const startInput = document.getElementById('single_start_period');
-        const endInput = document.getElementById('single_end_period');
-        const descInput = document.getElementById('single_description');
 
-        if (data) {
-            dateInput.value = data.date;
-            deptSelect.value = String(data.dept_id);
-            holCheck.checked = (data.is_holiday === 1);
-            startInput.value = data.start_period;
-            endInput.value = data.end_period;
-            descInput.value = data.description;
-        } else {
-            dateInput.value = '<?= date('Y-m-d') ?>';
-            deptSelect.value = '<?= $cal_dept_id ?>';
-            holCheck.checked = false;
-            startInput.value = 1;
-            endInput.value = 7;
-            descInput.value = '';
+    function applySingleModalValues(targetDate, deptId, isHoliday, startPeriod, endPeriod, description, isEditMode) {
+        const titleEl    = document.getElementById('single_popup_title');
+        const dateInput  = document.getElementById('single_target_date');
+        const deptSelect = document.getElementById('single_target_dept');
+        const holCheck   = document.getElementById('single_is_holiday');
+        const startInput = document.getElementById('single_start_period');
+        const endInput   = document.getElementById('single_end_period');
+        const descInput  = document.getElementById('single_description');
+
+        if (titleEl) {
+            titleEl.textContent = isEditMode
+                ? `日程の変更（${targetDate}）`
+                : '単日の日程設定・変更';
         }
+
+        dateInput.value        = targetDate;
+        dateInput.defaultValue = targetDate;
+
+        const deptStr = String(deptId);
+        deptSelect.value = deptStr;
+        Array.from(deptSelect.options).forEach(opt => {
+            opt.defaultSelected = (opt.value === deptStr);
+        });
+
+        const holBool = Boolean(isHoliday);
+        holCheck.checked        = holBool;
+        holCheck.defaultChecked = holBool;
+
+        startInput.value        = startPeriod;
+        startInput.defaultValue = String(startPeriod);
+
+        endInput.value        = endPeriod;
+        endInput.defaultValue = String(endPeriod);
+
+        descInput.value        = description;
+        descInput.defaultValue = description;
+
         toggleSinglePeriodInputs();
+    }
+
+    function openCalendarSingleModal(data = null) {
+        const apply = () => {
+            if (data) {
+                applySingleModalValues(
+                    data.date,
+                    data.dept_id,
+                    data.is_holiday === 1,
+                    data.start_period,
+                    data.end_period,
+                    data.description,
+                    true
+                );
+            } else {
+                const today = '<?= date('Y-m-d') ?>';
+                const existing = existingCalendarMap[today];
+                if (existing) {
+                    applySingleModalValues(
+                        existing.date,
+                        existing.dept_id,
+                        existing.is_holiday === 1,
+                        existing.start_period,
+                        existing.end_period,
+                        existing.description,
+                        true
+                    );
+                } else {
+                    applySingleModalValues(today, '<?= $cal_dept_id ?>', false, 1, 7, '', false);
+                }
+            }
+        };
+
+        apply();
+        setTimeout(apply, 0);
+    }
+
+    function onSingleDateChange() {
+        const selectedDate = document.getElementById('single_target_date').value;
+        const existing = existingCalendarMap[selectedDate];
+        if (existing) {
+            applySingleModalValues(
+                existing.date,
+                existing.dept_id,
+                existing.is_holiday === 1,
+                existing.start_period,
+                existing.end_period,
+                existing.description,
+                true
+            );
+        } else {
+            document.getElementById('single_popup_title').textContent = '単日の日程設定・変更';
+        }
+    }
+
+    function moveCalMonth(diff) {
+        const input = document.getElementById('cal_month');
+        const [yearStr, monthStr] = (input.value || '<?= date('Y-m') ?>').split('-');
+        const d = new Date(Number(yearStr), Number(monthStr) - 1 + diff, 1);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        input.value = `${y}-${m}`;
+        input.form.submit();
+    }
+
+    function goCurrentCalMonth() {
+        const input = document.getElementById('cal_month');
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        input.value = `${y}-${m}`;
+        input.form.submit();
+    }
+
+    function openCalendarSingleModal(data = null) {
+        if (data) {
+            applySingleModalValues(
+                data.date,
+                data.dept_id,
+                data.is_holiday === 1,
+                data.start_period,
+                data.end_period,
+                data.description,
+                true
+            );
+        } else {
+            const today = '<?= date('Y-m-d') ?>';
+            const existing = existingCalendarMap[today];
+            if (existing) {
+                applySingleModalValues(
+                    existing.date,
+                    existing.dept_id,
+                    existing.is_holiday === 1,
+                    existing.start_period,
+                    existing.end_period,
+                    existing.description,
+                    true
+                );
+            } else {
+                applySingleModalValues(today, '<?= $cal_dept_id ?>', false, 1, 7, '', false);
+            }
+        }
+
+        const popup = document.getElementById('calendar-single-popup');
+        if (popup) {
+            popup.style.display = 'flex';
+        }
     }
 </script>
