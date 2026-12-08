@@ -31,9 +31,11 @@ $user_department_id = (int)$_SESSION['user']['department_id']; //追加11/27
 // カレンダー登録・更新POST処理（PRGパターン）
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
     $action         = $_POST['calendar_action'];
+    $redirect_mode  = $_POST['redirect_mode'] ?? 'year';
+    $redirect_fy    = (int)$_POST['redirect_fy'] ?? getSchoolYear(date('Y-m-d'));
     $redirect_month = $_POST['redirect_month'] ?? date('Y-m');
     $redirect_dept  = (int)($_POST['redirect_dept'] ?? 0);
-    $redirect_type  = 'custom_holiday';
+    $redirect_type  = 'custom';
 
     try {
         if ($action === 'save_single') {
@@ -47,9 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
             if ($target_date !== '') {
                 setSpecialCalendarDate($pdo, $target_date, $is_holiday, $end_period, $description, $target_dept, $start_period, $end_period);
                 $_SESSION['calendar_flash']  = "{$target_date}の日程設定を保存しました。";
+                $redirect_fy                 = getSchoolYear($target_date);
                 $redirect_month              = substr($target_date, 0, 7);
                 $redirect_dept               = $target_dept;
-                $redirect_type               = $is_holiday ? 'custom_holiday' : 'spcial';
             }
         } elseif ($action === 'save_range') {
             $range_start = $_POST['range_start'] ?? '';
@@ -63,12 +65,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
                 if ($range_mode === 'holiday') {
                     $cnt                        = setRangeHolidayCalendar($pdo, $range_start, $range_end, $description, $target_dept);
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の休校設定を登録しました ({$cnt}日分)。";
-                    $redirect_type              = 'custom_holiday';
                 } else {
                     $cnt                        = updatePeriodForDateRange($pdo, $range_start, $range_end, $new_periods, $description, $target_dept);
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の授業時限を{$new_periods}限に更新しました ({$cnt}日分)。";
-                    $redirect_type              = 'special';
                 }
+                $redirect_fy    = getSchoolYear($range_start);
                 $redirect_month = substr($range_start, 0, 7);
                 $redirect_dept  = $target_dept;
             }
@@ -81,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
             if ($gen_start !== '' && $gen_end !== '' && $gen_start <= $gen_end) {
                 $cnt                        = generateBaseSchoolCalendar($pdo, $gen_start, $gen_end, $gen_periods, $target_dept);
                 $_SESSION['calendar_flash'] = "ベースカレンダーを生成しました ({$gen_start} ～ {$gen_end} : {$cnt}日分)。";
+                $redirect_fy                = getSchoolYear($gen_start);
                 $redirect_month             = substr($gen_start, 0, 7);
                 $redirect_dept              = $target_dept;
                 $redirect_type              = 'holiday'; // 生成した土日をすぐに確認できるようにする
@@ -98,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
         $_SESSION['calendar_flash'] = 'エラー: ' . $e->getMessage();
     }
 
-    header("Location: manage_admin.php?tab=calendar&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}&ca_type={$redirect_type}");
+    header("Location: manage_admin.php?tab=calendar&cal_period_mode={$redirect_mode}&cal_fy={$redirect_fy}&cal_month={$redirect_month}&cal_dept_id={$redirect_dept}&cal_type={$redirect_type}");
     exit;
 }
 
@@ -169,7 +171,10 @@ $teacher_filters = [
 $teachers = searchTeachersForAdmin($pdo, $teacher_filters);
 
 // 学校カレンダーの検索条件とデータ取得
-$cal_filters = [
+$current_school_year = getSchoolYear(date('Y-m-d'));
+$cal_filters         = [
+    'period_mode'   => $_GET['cal_period_mode'] ?? 'year',
+    'fiscal_year'   => isset($_GET['cal_fy']) && $_GET['cal_fy'] !== '' ? (int)$_GET['cal_fy'] : $current_school_year,
     'month'         => !empty($_GET['cal_month']) ? $_GET['cal_month'] : date('Y-m'),
     'department_id' => isset($_GET['cal_dept_id']) ? (int)$_GET['cal_dept_id'] : 0,
     'type'          => $_GET['cal_type'] ?? 'custom',

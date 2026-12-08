@@ -7,15 +7,19 @@
  * @var array $department_options
  */
 
-$cal_month   = $cal_filters['month'];
-$cal_dept_id = (int)$cal_filters['department_id'];
-$cal_type    = $cal_filters['type'];
+$cal_period_mode = $cal_filters['period_mode'] ?? 'year';
+$cal_fy          = (int)($cal_filters['fiscal_year'] ?? getSchoolYear(date('Y-m-d')));
+$cal_month       = $cal_filters['month'];
+$cal_dept_id     = (int)$cal_filters['department_id'];
+$cal_type        = $cal_filters['type'];
 
-$prev_cal_month = date('Y-m', strtotime('-1 month', strtotime("{$cal_month}-01")));
-$next_cal_month = date('Y-m', strtotime('+1 month', strtotime("{$cal_month}-01")));
-$week_name      = ['日', '月', '火', '水', '木', '金', '土'];
+$current_fy      = getSchoolYear(date('Y-m-d'));
+$current_month   = date('Y-m');
+$prev_cal_month  = date('Y-m', strtotime('-1 month', strtotime("{$cal_month}-01")));
+$next_cal_month  = date('Y-m', strtotime('+1 month', strtotime("{$cal_month}-01")));
+$week_names      = ['日', '月', '火', '水', '木', '金', '土'];
 
-// 選択中学科名の特定（表示バッチ）
+// 選択中学科名の特定
 $selected_dept_label = '全学科共通';
 foreach ($department_options as $dp) {
     if ((int)$dp['department_id'] === $cal_dept_id) {
@@ -28,6 +32,91 @@ $flash_msg = $_SESSION['calendar_flash'] ?? null;
 unset($_SESSION['calendar_flash']);
 ?>
 
+<style>
+/* 集計画面と統一した月ナビゲーションボタンスタイル */
+.cal-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.cal-btn-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    background-color: #ffffff;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s;
+}
+.cal-btn-nav:hover {
+    background-color: #f1f5f9;
+    border-color: #94a3b8;
+}
+.cal-btn-today {
+    background-color: #334155;
+    color: #ffffff;
+    border-color: #334155;
+}
+.cal-btn-today:hover {
+    background-color: #1e293b;
+    border-color: #1e293b;
+}
+
+/* ポップアップ内の縦型フォームテーブル調整 */
+.cal-popup-box {
+    width: 92% !important;
+    max-width: 640px !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 24px 28px !important;
+}
+.cal-form-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+}
+.cal-form-table th {
+    width: 160px;
+    background-color: #f8fafc;
+    color: #334155;
+    font-weight: 600;
+    text-align: left;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    white-space: nowrap;
+}
+.cal-form-table td {
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+}
+.cal-form-table input[type="date"],
+.cal-form-table input[type="text"],
+.cal-form-table select {
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 0.9rem;
+}
+.cal-form-table input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+}
+.cal-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+</style>
+
 <?php if ($flash_msg !== null): ?>
     <div style="background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-weight: bold;">
         <?= htmlspecialchars($flash_msg, ENT_QUOTES, 'UTF-8') ?>
@@ -38,7 +127,7 @@ unset($_SESSION['calendar_flash']);
 <div class="table-actions-top">
    <button type="button" class="add-btn" data-popup-target="calendar-single-popup" onclick="openCalendarSingleModal()">単日の日程設定・変更</button>
    <button type="button" class="add-btn" data-popup-target="calendar-range-popup">期間一括変更（休暇・時限変更）</button>
-   <button type="button" class="bulkAdd-btn" data-popup-target="calendar-bulk-popup" onclick="openCalendarSingleModal()">年度ベース一括生成</button>
+   <button type="button" class="bulkAdd-btn" data-popup-target="calendar-bulk-popup">年度ベース一括生成</button>
 </div>
 
 <!-- 検索フィルター -->
@@ -46,22 +135,50 @@ unset($_SESSION['calendar_flash']);
     <form action="manage_admin.php" method="GET" class="period-header select" id="calendar-search-form">
         <input type="hidden" name="tab" value="calendar">
 
-        <table class="management-table" search-table>
+        <table class="management-table search-table">
             <tr>
                 <td>
                     <div class="form-group">
-                        <label for="cal_month">対象年月</label>
-                        <div style="display: flex; align-items: center; gap: 4px;">
-                            <a href="manage_admin.php?tab=calendar&cal_month=<?= $prev_cal_month ?>&cal_dept=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="clear-btn" style="text-decoration: none; padding: 5px 8pc;">◀</a>
-                            <input type="month" id="cal_month" name="cal_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>" onchange="this.form.submit()">
-                            <a href="manage_admin.php?tab=calendar&cal_month=<?= $next_cal_month ?>&cal_dept=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="clear-btn" style="text-decoration: none; padding: 5px 8pc;">▶</a>
-                        </div>
+                        <label for="cal_period_mode">表示単位</label>
+                        <select name="cal_period_mode" id="cal_period_mode" onchange="this.form.submit()">
+                            <option value="year" <?= $cal_period_mode === 'year' ? 'selected' : '' ?>>年度全体(4月～3月)</option>
+                            <option value="month" <?= $cal_period_mode === 'month' ? 'selected' : '' ?>>月別表示</option>
+                        </select>
                     </div>
+                </td>
+                <td>
+                    <?php if ($cal_period_mode === 'month'): ?>
+                        <div class="form-group">
+                            <label for="cal_month">対象年月</label>
+                            <div class="cla_month">
+                                <a href="manage_admin.php?tab=calendar&cal_period_mode=month&cal_=<?= $prev_cal_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav">◀ 前月</a>
+                                <input type="month" id="cal_month" name="cal_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>" onchange="this.form.submit()">
+                                <a href="manage_admin.php?tab=calendar&cal_period_mode=month&cal_month=<?= $next_cal_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav">翌月 ▶</a>
+                                <a href="manage_admin.php?tab=calendar$cal_period_mode=month&cal_month=<?= $current_month ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav cal-btn-today">今月</a>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="form-group">
+                            <label for="cal_fy">対象年度</label>
+                            <div class="cal-month-nav">
+                                <select name="cal_fy" id="cal_fy" onchange="this.form.submit()">
+                                    <?php for ($y = $current_fy - 1; $y <= $current_fy + 2; $y++): ?>
+                                        <option value="<?= $y ?>" <?= $cal_fy === $y ? 'selected' : '' ?>>
+                                            <?= $y ?>年度 ( <?= $y ?>/04 ～ <?= $y ?>/03 )
+                                        </option>
+                                    <?php endfor; ?>
+                                </select>
+                                <?php if ($cal_fy !== $current_fy): ?>
+                                    <a href="manage_admin.php?tab=calendar$cal_period_mode=year&cal_fy=<?= $cal_fy ?>&cal_dept_id=<?= $cal_dept_id ?>&cal_type=<?= urlencode($cal_type) ?>" class="cal-btn-nav cal-btn-today">今年度</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </td>
                 <td>
                     <div class="form-group">
                         <label for="cal_dept_id">対象学科</label>
-                        <select name="cal_dept_id" id="ca_dept_id" onchange="this.form.submit()">
+                        <select name="cal_dept_id" id="cal_dept_id" onchange="this.form.submit()">
                             <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通（ベース）</option>
                             <?php foreach ($department_options as $dp): ?>
                                 <?php $dp_id = (int)$dp['department_id']; ?>
@@ -82,12 +199,6 @@ unset($_SESSION['calendar_flash']);
                         </select>
                     </div>
                 </td>
-                <td>
-                    <div class="table-actions">
-                        <button type="submit" class="search-btn">表示</button>
-                        <a href="manage_admin.php?tab=calendar" class="clear-btn" style="text-decoration: none; display: inline-flex; align-items: center;">今月へ戻る</a>
-                    </div>
-                </td>
             </tr>
         </table>
     </form>
@@ -103,23 +214,25 @@ foreach ($calendar_results as $r) {
         $total_hours += ((int)$r['end_period'] - (int)$r['start_period'] + 1);
     }
 }
+$period_label = ($cal_period_mode === 'month') ? $cal_month : "{$cal_fy}年度";
 ?>
 <div class="result-count">
+    期間：<strong><?= htmlspecialchars($period_label, ENT_QUOTES, 'UTF-8') ?></strong>
     対象: <strong><?= htmlspecialchars($selected_dept_label, ENT_QUOTES, 'UTF-8') ?></strong> / 表示件数: <?= $cal_count ?>日
     <?php if ($cal_type === 'all'): ?>
-        (授業日 <?= $school_days ?>日・合計 <strong><?= $total_hours ?></strong>時間)
+        (授業日 <?= $school_days ?>日・合計 <strong><?= number_format($total_hours) ?></strong>時間)
     <?php endif; ?>
 </div>
 
 <!-- カレンダー一覧テーブル -->
-<div class="table-box">
+<div class="table_box">
     <?php if ($cal_count === 0): ?>
         <?php if ($cal_type === 'custom'): ?>
             <p>
-                この月には訓練校独自の設定は登録されていません。<br>
-                <spam style="font-size: 0.9rem; color: #64748b;">
+                指定期間には訓練校独自の設定は登録されていません。<br>
+                <span style="font-size: 0.9rem; color: #64748b;">
                     ※土日・祝日の登録状況を確認する場合は、上の「表示内容」を「すべての休校日（土日祝含む）」または「すべての学校カレンダー（全日）」に切り替えてください。
-                </spam>
+                </span>
             </p>
         <?php else: ?>
             <p>該当するカレンダーデータがありません。「年度ベース一括生成」からカレンダーを作成してください。</p>
@@ -143,12 +256,12 @@ foreach ($calendar_results as $r) {
                         $c_date = $row['calendar_date'];
                     $ts         = strtotime($c_date);
                     $w_idx      = (int)date('w', $ts);
-                    $w_label    = $week_name[$w_idx];
+                    $w_label    = $week_names[$w_idx];
                     $is_holiday = (int)$row['is_holiday'] === 1;
                     $start_p    = (int)$row['start_period'];
                     $end_p      = (int)$row['end_period'];
                     $row_dept   = (int)$row['department_id'];
-                    $desc       = $row['description'];
+                    $desc       = $row['description'] ?? '';
 
                     $row_style = $is_holiday ? 'background-color: #f8fafc; color: #64748b;' : '';
                     if ($w_idx === 0) {
@@ -172,7 +285,7 @@ foreach ($calendar_results as $r) {
                         <td>
                             <?php if ($row_dept > 0): ?>
                                 <span style="background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">
-                                    <?= htmlspecialchars($orw['department_name'] ?? '学科専用', ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($row['department_name'] ?? '学科専用', ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             <?php else: ?>
                                 <span style="color: #64748b; font-size: 0.85rem;">全学科共通</span>
@@ -180,16 +293,16 @@ foreach ($calendar_results as $r) {
                         </td>
                         <td>
                             <?php if ($is_holiday): ?>
-                                <strong style="color: #dc2626">休校</strong>
+                                <strong style="color: #dc2626;">休校</strong>
                             <?php else: ?>
-                                <strong style="color: #059669">授業日</strong>
+                                <strong style="color: #059669;">授業日</strong>
                             <?php endif; ?>
                         </td>
                         <td>
                             <?php if ($is_holiday || $start_p <= 0): ?>
                                 -
                             <?php else: ?>
-                                <?= $start_p ?>~<?= $end_p ?>限 (<?= $end_p - $start_p + 1 ?>時間)
+                                <?= $start_p ?>~<?= $end_p ?>限 (<?= ($end_p - $start_p + 1) ?>時間)
                             <?php endif; ?>
                         </td>
                         <td><?= htmlspecialchars($desc, ENT_QUOTES, 'UTF-8') ?></td>
@@ -201,6 +314,8 @@ foreach ($calendar_results as $r) {
                                     <input type="hidden" name="calendar_action" value="delete_dept_override">
                                     <input type="hidden" name="target_date" value="<?= htmlspecialchars($c_date, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="target_dept_id" value="<?= $cal_dept_id ?>">
+                                    <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="redirect_fy" value="<?= $cal_fy ?>">
                                     <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
                                     <button type="submit" class="delete-btn">共通に戻す</button>
@@ -218,65 +333,71 @@ foreach ($calendar_results as $r) {
      ポップアップ①：単日の日程設定・変更（休校・部分休校・振替）
      ========================================================= -->
 <div class="popup-wrapper" id="calendar-single-popup">
-    <div class="popup-inside" style="max-width: 760px;">
-        <div class="popup-close"></div>
+    <div class="popup-inside cal-popup-box">
+        <div class="popup-close">×</div>
 
         <div id="message">
             <h3 style="margin-top:0; margin-bottom: 12px;">単日の日程設定・変更</h3>
             <form action="manage_admin.php"method="POST">
                 <input type="hidden" name="calendar_action" value="save_single">
+                <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect_fy" value="<?= $cal_fy ?>">
                 <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
 
-                <table class="management-table add-table">
-                    <thead>
-                        <tr>
-                            <th>対象日付</th>
-                            <th>適応対象</th>
-                            <th>区分</th>
-                            <th>開始～終了時限</th>
-                            <th>行事・備考</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <input type="date" id="single_target_date" value="<?= date('Y-m-d') ?>" required>
-                            </td>
-                            <td>
-                                <select name="target-dept-id" id="single_target_dept">
-                                    <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
-                                    <?php foreach ($department_options as $dp): ?>
-                                        <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
-                            <td>
-                                <label style="white-space: nowrap; cursor: pointer;">
-                                    <input type="checkbox" id="single_is_holiday" name="is_holiday" value="1" onchange="toggleSinglePeriodInputs()">全日休校にする
-                                </label>
-                            </td>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
-                                    <input type="number" id="single_start_period" name="start_period" min="1" max="8" value="1" style="width: 52px;">
-                                    <span>～</span>
-                                    <input type="number" id="single_end_period" name="end_period" min="1" max="8" value="7" style="width: 52px;">
-                                    <span>限</span>
-                                </div>
-                                <span class="tyuuigaki">※午後のみ再開は 5～7限</span>
-                            </td>
-                            <td>
-                                <input type="text" id="single_description" name="description" placeholder="例：台風休校 / 振替授業">
-                            </td>
-                            <td>
-                                <button type="submit" class="add-btn">保存</button>
-                            </td>
-                        </tr>
-                    </tbody>
+                <table class="cal-form-table">
+                    <tr>
+                        <th>対象日付</th>
+                        <td>
+                            <input type="date" id="single_target_date" name="target_date" value="<?= date('Y-m-d') ?>" required>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>適用期間</th>
+                        <td>
+                            <select name="target_dept_id" id="single_target_dept">
+                                <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
+                                <?php foreach ($department_options as $dp): ?>
+                                    <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>休日設定</th>
+                        <td>
+                            <label style="display: inline-flex; align-items: center; cursor: pointer; gap: 6px;">
+                                <input type="checkbox" id="single_is_holiday" name="is_holiday" value="1" onchange="toggleSinglePeriodInputs()">全日休校にする
+                            </label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>授業時間</th>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" id="single_start_period" name="start_period" min="1" max="8" value="1" style="width: 64px; padding: 6px;">
+                                <span>限～</span>
+                                <input type="number" id="single_end_period" name="end_period" min="1" max="8" value="7" style="width: 64px; padding: 6px;">
+                                <span>限</span>
+                            </div>
+                            <div style="font-size: 0.8rem; color: #64748b; margin-top: 4px;">
+                                ※午前休校・午後のみ再開する場合は「5限～7限」と指定してください
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>行事・備考</th>
+                        <td>
+                            <input type="text" id="single_description" name="description" placeholder="例：台風休校 / 振替授業">
+                        </td>
+                    </tr>
                 </table>
+
+                <div class="cal-form-actions">
+                    <button type="submit" class="add-btn">保存する</button>
+                </div>
             </form>
         </div>
     </div>
@@ -286,67 +407,71 @@ foreach ($calendar_results as $r) {
      ポップアップ②：期間一括変更（長期休暇・時限変更）
      ========================================================= -->
 <div class="popup-wrapper" id="calendar-range-popup">
-    <div class="popup-inside" style="max-width: 780px;">
-        <div class="popup-close"></div>
+    <div class="popup-inside cal-popup-box">
+        <div class="popup-close">×</div>
 
         <div id="message">
-            <h3 style="margin-top: 0; margin-bottom: 12px;">期間一括変更(長期休暇・時限変更)</h3>
+            <h3 style="margin-top: 0; margin-bottom: 16px;">期間一括変更(長期休暇・時限変更)</h3>
             <form action="manage_admin.php" method="POST">
                 <input type="hidden" name="calendar_action" value="save_range">
+                <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect_fy" value="<?= $cal_fy ?>">
                 <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
 
-                <table class="management-table add-table">
-                    <thead>
-                        <tr>
-                            <th>開始日 ～ 終了日</th>
-                            <th>運用対象</th>
-                            <th>変更内容</th>
-                            <th>変更後時限</th>
-                            <th>行事・備考</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 4px;">
+                <table class="cal-form-table">
+                    <tr>
+                        <th>対象期間</th>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                     <input type="date" name="range_start" required>
                                     <span>～</span>
                                     <input type="date" name="range_end" required>
-                                </div>
-                            </td>
-                            <td>
-                                <select name="target_dept_id">
-                                    <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
-                                    <?php foreach ($department_options as $dp): ?>
-                                        <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
-                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
-                            <td>
-                                <select name="range_mode" id="range_mode_select" onchange="toggleRangePeriodInput()">
-                                    <option value="holiday">期間すべて休校にする</option>
-                                    <option value="period">授業日の最大時限を変更</option>
-                                </select>
-                            </td>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
-                                    <input type="number" id="range_max_period" name="new_max_period" min="1" max="8" value="7" style="width: 55px;" disabled>
-                                    <span>限まで</span>
-                                </div>
-                            </td>
-                            <td>
-                                <input type="text" name="description" placeholder="例：夏休み / 台風振替">
-                            </td>
-                            <td>
-                                <button type="submit" class="add-btn">一括更新</button>
-                            </td>
-                        </tr>
-                    </tbody>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>適用対象</th>
+                        <td>
+                            <select name="target_dept_id">
+                                <option value="0" <?= $cal_dept_id === 0 ? 'selected' : '' ?>>全学科共通</option>
+                                <?php foreach ($department_options as $dp): ?>
+                                    <option value="<?= (int)$dp['department_id'] ?>" <?= $cal_dept_id === (int)$dp['department_id'] ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>変更内容</th>
+                        <td>
+                            <select name="range_mode" id="range_mode_select" onchange="toggleRangePeriodInput()">
+                                <option value="holiday">期間すべてを休校にする（夏休み・冬休み等）</option>
+                                <option value="period">期間内の授業日の最大時限を変更する</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>変更後の最大時限</th>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" id="range_max_period" name="new_max_period" min="1" max="8" value="7" style="width: 64px; padding: 6px;" disabled>
+                                <span>限まで</span>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>行事・備考</th>
+                        <td>
+                            <input type="text" name="description" placeholder="例：夏季休暇 / 冬休み / 台風振替授業">
+                        </td>
+                    </tr>
                 </table>
+
+                <div class="cal-form-actions">
+                    <button type="submit" class="add-btn">一括更新する</button>
+                </div>
             </form>
         </div>
     </div>
@@ -355,57 +480,58 @@ foreach ($calendar_results as $r) {
      ポップアップ③：年度ベース一括生成（土日・祝日自動判定）
      ========================================================= -->
 <div class="popup-wrapper" id="calendar-bulk-popup">
-    <div class="popup-inside" style="max-width: 720px;">
+    <div class="popup-inside cal-popup-box">
+        <div class="popup-class">×</div>
         <div id="message">
-            <h3 style="margin-top: 0; margin-bottom: 12px;">年度ベースカレンダー一括作成</h3>
-            <p style="font-size: 0.85rem; color: #475569; margin-bottom: 12px;">
-                指定した期間の平日を通常授業日、土日および日本の祝日（振替休日・国民の休日・慰霊の日を含む）を休校日として一括作成します。
+            <h3 style="margin-top: 0; margin-bottom: 8px;">年度ベースカレンダー一括生成</h3>
+            <p style="font-size: 0.85rem; color: #475569; margin-bottom: 16px;">
+                指定した期間の平日を通常授業日、土日および日本の祝日（振替休日・国民の休日・慰霊の日を含む）を休校日として一括生成します。
             </p>
             <form action="manage_admin.php" method="POST" onsubmit="return confirm('指定期間のカレンダーをベース状態（平日授業・土日祝休校）で生成・上書きします。よろしいですか？');">
                 <input type="hidden" name="calendar_action" value="generate_base">
+                <input type="hidden" name="redirect_mode" value="<?= htmlspecialchars($cal_period_mode, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="redirect-fy" value="<?= $cal_fy ?>">
                 <input type="hidden" name="redirect_month" value="<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>">
-                <input type="hidden" name="redirect-dept" value="<?= $cal_dept_id ?>">
+                <input type="hidden" name="redirect_dept" value="<?= $cal_dept_id ?>">
 
-                <table class="management-table add-table">
-                    <thead>
-                        <tr>
-                            <th>開始日</th>
-                            <th>終了日</th>
-                            <th>対象</th>
-                            <th>標準時間数</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <input type="date" name="gen_start" value="<?= date('Y') ?>-04-01" required>
-                            </td>
-                            <td>
-                                <input type="date" name="gen_end" value="<?= (int)date('Y') + 1 ?>-03-31" required>
-                            </td>
-                            <td>
-                                <select name="target_dept_id">
-                                    <option value="0">全学科共通</option>
-                                    <?php foreach ($department_options as $dp): ?>
-                                        <option value="<?= (int)$dp['department_id'] ?>">
-                                            <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
-                            <td>
-                                <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
-                                    <input type="number" name="gen_max_period" min="1" max="8" value="7" style="width: 55px;" required>
-                                    <span>限</span>
-                                </div>
-                            </td>
-                            <td>
-                                <button type="submit" class="add-btn">生成実行</button>
-                            </td>
-                        </tr>
-                    </tbody>
+                <table class="cal-form-table">
+                    <tr>
+                        <th>生成期間</th>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <input type="date" name="gen_start" value="<?= $cal_fy ?>-04-01" required>
+                                <span>～</span>
+                                <input type="date" name="gen_end" value="<?= $cal_fy + 1 ?>-03-31" required>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>適用対象</th>
+                        <td>
+                            <select name="target_dept_id">
+                                <option value="0">全学科共通</option>
+                                <?php foreach ($department_options as $dp): ?>
+                                    <option value="<?= (int)$dp['department_id'] ?>">
+                                        <?= htmlspecialchars($dp['department_name'], ENT_QUOTES, 'UTF-8') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>標準時間数</th>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <input type="number" name="gen_max_period" min="1" max="8" value="7" style="width: 64px; padding: 6px;" required>
+                                <span>限まで</span>
+                            </div>
+                        </td>
+                    </tr>
                 </table>
+
+                <div class="cal-form-actions">
+                    <button type="submit" class="add-btn">生成を実行する</button>
+                </div>
             </form>
         </div>
     </div>
@@ -433,14 +559,14 @@ foreach ($calendar_results as $r) {
         if (data) {
             dateInput.value = data.date;
             deptSelect.value = String(data.dept_id);
-            holCheck.value = (data.is_holiday === 1);
+            holCheck.checked = (data.is_holiday === 1);
             startInput.value = data.start_period;
             endInput.value = data.end_period;
             descInput.value = data.description;
         } else {
-            dateInput.value = '<?= htmlspecialchars($cal_month, ENT_QUOTES, 'UTF-8') ?>';
+            dateInput.value = '<?= date('Y-m-d') ?>';
             deptSelect.value = '<?= $cal_dept_id ?>';
-            holCheck.value = false;
+            holCheck.checked = false;
             startInput.value = 1;
             endInput.value = 7;
             descInput.value = '';

@@ -329,20 +329,36 @@ function setSpecialCalendarDate(PDO $pdo, string $target_date, bool $is_holiday,
 }
 
 /**
- * 指定年月・学科の学校カレンダー一覧を取得（学科個別があれば共通設定を上書き）
+ * 指定年度または年月・学科の学校カレンダー一覧を取得（学科個別があれば共通設定を上書き）
  *
  * @param  PDO   $pdo
- * @param  array $filters ['month' => 'YYYY-MM', 'department_id' => int, 'type' => string]
+ * @param  array $filters [
+ *                        'period_mode' => 'year'|'month',
+ *                        'fiscal_year' => int,
+ *                        'month' => 'YYYY-MM',
+ *                        'department_id' => int,
+ *                        'type' => 'custom'|'holiday'|'all',
+ *                        ]
  * @return array
  */
 function searchSchoolCalendar(PDO $pdo, array $filters): array
 {
-    $month   = !empty($filters['month']) ? $filters['month'] : date('Y-m');
-    $dept_id = isset($filters['department_id']) ? (int)$filters['department_id'] : 0;
-    $type    = $filters['type'] ?? 'custom';
+    $period_mode = $filters['period_mode'] ?? 'year';
+    $fiscal_year = isset($filters['month']) ? (int)$filters['fiscal_year'] : (int)date('Y');
+    $month       = !empty($filters['month']) ? $filters['month'] : date('Y-m');
+    $dept_id     = isset($filters['department_id']) ? (int)$filters['department_id'] : 0;
+    $type        = $filters['type'] ?? 'custom';
 
-    $start_date = "{$month}-01";
-    $end_date   = date('Y-m-t', strtotime($start_date));
+    if ($period_mode === 'month') {
+        $start_date = "{$month}-01";
+        $end_date   = date('Y-m-t', strtotime($start_date));
+    } else {
+        // 年度全体
+        $start_date = "{$fiscal_year}-4-01";
+        $end_date   = ($fiscal_year + 1)."-03-31";
+    }
+
+
 
     if ($dept_id > 0) {
         $stmt = $pdo -> prepare("
