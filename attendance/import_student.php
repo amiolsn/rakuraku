@@ -233,13 +233,24 @@ function importStudents(
         // 操作したユーザーIDを取得
         $operatorId = (int)$_SESSION['user']['user_id'];
 
+        // 登録した生徒の学科IDを取得（重複を除外）
+        $registeredDepartments = array_values(array_unique(
+            array_column($students, 'department_id')
+        ));
+
+        // 生徒CSVの一括登録情報
+        $queryParams = json_encode([
+            'student_count' => count($students),
+            'department_ids' => $registeredDepartments
+        ], JSON_UNESCAPED_UNICODE);
+
         // 生徒CSVの一括登録を監査ログに記録
         insertAuditLog(
             $pdo,
             $operatorId,
             'INSERT',
             '生徒CSVを一括登録',
-            '',
+            $queryParams,
             count($students)
         );
 

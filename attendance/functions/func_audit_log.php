@@ -161,23 +161,75 @@ function getAuditTarget(string $queryParams): string
         return '生徒';
     }
 
-    // 出欠関連の場合
-    $attendanceFields = [
-        'target_date',
-        'record_count',
-        'student_ids',
+    // 学校カレンダーの場合
+
+    // 日別設定・学科個別設定解除
+    if (
+        isset($params['target_date']) &&
+        array_key_exists('target_dept', $params)
+    ) {
+        return '学校カレンダー';
+    }
+
+    // 期間指定の設定・ベースカレンダー生成
+    if (
+        isset($params['start_date']) &&
+        isset($params['end_date'])
+    ) {
+        return '学校カレンダー';
+    }
+
+    // その他のカレンダー設定
+    $calendarFields = [
+        'is_holiday',
+        'start_period',
+        'end_period',
+        'default_max_period',
+        'new_max_period',
     ];
 
-    foreach ($attendanceFields as $field) {
+    foreach ($calendarFields as $field) {
         if (array_key_exists($field, $params)) {
-            return '出欠';
+            return '学校カレンダー';
         }
     }
+
+    // 出欠関連の場合
+    if (
+        isset($params['target_date']) &&
+        isset($params['record_count']) &&
+        isset($params['student_ids'])
+    ) {
+        return '出欠';
+    }
+
 
     foreach ($targetFields as $field => $label) {
         if (!empty($params[$field])) {
             return $label;
         }
+    }
+
+    // 生徒一括登録の場合
+    if (
+        isset($params['student_count']) ||
+        isset($params['department_ids'])
+    ) {
+        return '生徒';
+    }
+
+    // 科目一括登録の場合
+    if (isset($params['subject_count'])) {
+        return '科目';
+    }
+
+    // 教員CSVの一括登録
+    if (isset($params['teacher_count'])) {
+        return '教員';
+    }
+
+    if (isset($params['department_count'])) {
+        return '学科';
     }
 
     // 名前がない場合はIDを表示する

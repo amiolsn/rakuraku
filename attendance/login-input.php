@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         usertype.usertype_name, 
         students.student_id,
         COALESCE(teachers.department_id, department.department_id, students.department_id) AS department_id,
-        COALESCE(department.department_name, student_department.department_name) AS department_name,
+        COALESCE(department.department_name, teacher_department.department_name, student_department.department_name) AS department_name,
         COALESCE(teachers.teacher_name, department.department_name, students.student_name) AS user_name,
         teachers.is_admin
      FROM users 
@@ -24,11 +24,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ON users.usertype_id = usertype.usertype_id
      LEFT JOIN department
         ON users.user_id = department.user_id
-     LEFT JOIN teachers
-        ON users.user_id = teachers.user_id
-     LEFT JOIN students
-        ON users.user_id = students.user_id
-    LEFT JOIN department AS student_department
+    LEFT JOIN teachers
+    ON users.user_id = teachers.user_id
+
+-- 教員の所属学科を取得
+LEFT JOIN department AS teacher_department
+    ON teachers.department_id = teacher_department.department_id
+
+LEFT JOIN students
+    ON users.user_id = students.user_id
+
+LEFT JOIN department AS student_department
     ON students.department_id = student_department.department_id
      WHERE users.login_id = ? 
      AND users.password = ? 

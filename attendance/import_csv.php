@@ -58,6 +58,11 @@ try {
             $message = importSubjects($pdo, $departmentId, $isAdminAccount, $tmpPath);
             break;
 
+        case 'department':
+            require_once __DIR__ . '/import_department.php';
+            $message = importDepartments($pdo, $departmentId, $isAdminAccount, $tmpPath);
+            break;
+
         default:
             throw new RuntimeException('登録対象が不正です。');
     }

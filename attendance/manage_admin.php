@@ -47,7 +47,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
             $description  = trim($_POST['description'] ?? '');
 
             if ($target_date !== '') {
-                setSpecialCalendarDate($pdo, $target_date, $is_holiday, $end_period, $description, $target_dept, $start_period, $end_period);
+                $result = setSpecialCalendarDate($pdo, $target_date, $is_holiday, $end_period, $description, $target_dept, $start_period, $end_period);
+
+                if ($result) {
+                    $queryParams = json_encode([
+                        'target_date' => $target_date,
+                        'target_dept' => $target_dept,
+                        'is_holiday' => $is_holiday,
+                        'start_period' => $start_period,
+                        'end_period' => $end_period,
+                        'description' => $description
+                    ], JSON_UNESCAPED_UNICODE);
+
+                    insertAuditLog(
+                        $pdo,
+                        (int)$_SESSION['user']['user_id'],
+                        'UPDATE',
+                        '学校カレンダー：日別設定',
+                        $queryParams,
+                        1
+                    );
+                }
+
                 $_SESSION['calendar_flash']  = "{$target_date}の日程設定を保存しました。";
                 $redirect_fy                 = getSchoolYear($target_date);
                 $redirect_month              = substr($target_date, 0, 7);
@@ -65,8 +86,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
                 if ($range_mode === 'holiday') {
                     $cnt                        = setRangeHolidayCalendar($pdo, $range_start, $range_end, $description, $target_dept);
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の休校設定を登録しました ({$cnt}日分)。";
+
+                    $queryParams = json_encode([
+                        'start_date' => $range_start,
+                        'end_date' => $range_end,
+                        'department_id' => $target_dept,
+                        'description' => $description,
+                        'record_count' => $cnt
+                    ], JSON_UNESCAPED_UNICODE);
+
+                    insertAuditLog(
+                        $pdo,
+                        (int)$_SESSION['user']['user_id'],
+                        'UPDATE',
+                        '学校カレンダー：期間休校設定',
+                        $queryParams,
+                        $cnt
+                    );
                 } else {
                     $cnt                        = updatePeriodForDateRange($pdo, $range_start, $range_end, $new_periods, $description, $target_dept);
+
+                    $queryParams = json_encode([
+                        'start_date' => $range_start,
+                        'end_date' => $range_end,
+                        'department_id' => $target_dept,
+                        'new_max_period' => $new_periods,
+                        'description' => $description,
+                        'record_count' => $cnt
+                    ], JSON_UNESCAPED_UNICODE);
+
+                    insertAuditLog(
+                        $pdo,
+                        (int)$_SESSION['user']['user_id'],
+                        'UPDATE',
+                        '学校カレンダー：期間時限変更',
+                        $queryParams,
+                        $cnt
+                    );
+
                     $_SESSION['calendar_flash'] = "{$range_start} ～ {$range_end} の授業時限を{$new_periods}限に更新しました ({$cnt}日分)。";
                 }
                 $redirect_fy    = getSchoolYear($range_start);
@@ -81,6 +138,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
 
             if ($gen_start !== '' && $gen_end !== '' && $gen_start <= $gen_end) {
                 $cnt                        = generateBaseSchoolCalendar($pdo, $gen_start, $gen_end, $gen_periods, $target_dept);
+
+                $queryParams = json_encode([
+                    'start_date' => $gen_start,
+                    'end_date' => $gen_end,
+                    'department_id' => $target_dept,
+                    'default_max_period' => $gen_periods,
+                    'record_count' => $cnt
+                ], JSON_UNESCAPED_UNICODE);
+
+                insertAuditLog(
+                    $pdo,
+                    (int)$_SESSION['user']['user_id'],
+                    'INSERT',
+                    '学校カレンダー：ベースカレンダー生成',
+                    $queryParams,
+                    $cnt
+                );
+
                 $_SESSION['calendar_flash'] = "ベースカレンダーを生成しました ({$gen_start} ～ {$gen_end} : {$cnt}日分)。";
                 $redirect_fy                = getSchoolYear($gen_start);
                 $redirect_month             = substr($gen_start, 0, 7);
@@ -92,8 +167,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['calendar_action'])) {
             $target_dept = (int)($_POST['target_dept_id'] ?? 0);
 
             if ($target_date !== '' && $target_dept > 0) {
-                deleteDepartmentCalendarDate($pdo, $target_date, $target_dept);
-                $_SESSION['calendar_flash'] = "{$target_date} の学科個別設定を解除し、全学科共通に戻しました。";
+                $result = deleteDepartmentCalendarDate($pdo, $target_date, $target_dept);
+
+                if ($result) {
+                    $queryParams = json_encode([
+                        'target_date' => $target_date,
+                        'department_id' => $target_dept
+                    ], JSON_UNESCAPED_UNICODE);
+
+                    insertAuditLog(
+                        $pdo,
+                        (int)$_SESSION['user']['user_id'],
+                        'DELETE',
+                        '学校カレンダー：学科個別設定解除',
+                        $queryParams,
+                        1
+                    );
+
+                    $_SESSION['calendar_flash'] = "{$target_date} の学科個別設定を解除し、全学科共通に戻しました。";
+                }
             }
         }
     } catch (PDOException $e) {
