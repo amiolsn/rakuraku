@@ -344,7 +344,7 @@ function setSpecialCalendarDate(PDO $pdo, string $target_date, bool $is_holiday,
 function searchSchoolCalendar(PDO $pdo, array $filters): array
 {
     $period_mode = $filters['period_mode'] ?? 'year';
-    $fiscal_year = isset($filters['month']) ? (int)$filters['fiscal_year'] : (int)date('Y');
+    $fiscal_year = isset($filters['fiscal_year']) ? (int)$filters['fiscal_year'] : (int)date('Y');
     $month       = !empty($filters['month']) ? $filters['month'] : date('Y-m');
     $dept_id     = isset($filters['department_id']) ? (int)$filters['department_id'] : 0;
     $type        = $filters['type'] ?? 'custom';
@@ -354,8 +354,8 @@ function searchSchoolCalendar(PDO $pdo, array $filters): array
         $end_date   = date('Y-m-t', strtotime($start_date));
     } else {
         // 年度全体
-        $start_date = "{$fiscal_year}-4-01";
-        $end_date   = ($fiscal_year + 1)."-03-31";
+        $start_date = "{$fiscal_year}-04-01";
+        $end_date   = ($fiscal_year + 1) . "-03-31";
     }
 
 
