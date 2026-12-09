@@ -92,7 +92,7 @@ li {
 
 .table_box{
   overflow-y: auto;
-  height: 530px;
+  height: 590px;
   border: 1px solid var(--color-border);
   -webkit-overflow-scrolling: touch;
 }

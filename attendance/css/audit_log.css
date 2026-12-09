@@ -139,7 +139,7 @@
 /* 一覧エリア */
 .audit-log-page .table_box {
     box-sizing: border-box;
-    height: 530px;
+    height: 590px;
     margin: 0 30px 30px;
      padding: 0 ;
     overflow: auto;

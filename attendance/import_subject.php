@@ -125,13 +125,18 @@ function importSubjects(
         // 操作したユーザーIDを取得
         $operatorId = (int)$_SESSION['user']['user_id'];
 
+        // 科目CSVの一括登録情報
+        $queryParams = json_encode([
+            'subject_count' => count($subjects)
+        ], JSON_UNESCAPED_UNICODE);
+
         // 科目CSVの一括登録を監査ログに記録
         insertAuditLog(
             $pdo,
             $operatorId,
             'INSERT',
             '科目CSVを一括登録',
-            '',
+            $queryParams,
             count($subjects)
         );
 
