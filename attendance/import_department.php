@@ -9,7 +9,7 @@
 
 require_once 'csv_helper.php';
 require_once 'functions.php';
-function importStudents(
+function importDepartments(
     PDO $pdo,
     ?int $departmentId,
     bool $isAdminAccount,
