@@ -54,6 +54,8 @@ document.addEventListener('DOMContentLoaded', function () {
             targetTab = 'tab-page1';
         } else if (urlTab === 'admin') {
             targetTab = 'tab-page2';
+        } else if (urlTab === 'calendar') {
+            targetTab = 'tab-page3';
         }
 
         // URLに有効なタブ指定がなければlocalStorageを確認
