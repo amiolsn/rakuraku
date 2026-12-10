@@ -775,14 +775,14 @@ function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = nu
  */
 function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_month): ?array
 {
-    $stmt = $pdo -> prepare("
+    $stmt = $pdo->prepare("
         SELECT s.student_id, s.student_name, s.department_id, s.grade, d.department_name,
         FROM students s
         LEFT JOIN department d ON s.department_id = d.department_id
         WHERE s.student_id = :student_id
     ");
-    $stmt -> execute([':student_id' => $student_id]);
-    $student = $stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $stmt->execute([':student_id' => $student_id]);
+    $student = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (!$student) {
         return null;
@@ -843,37 +843,37 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
     $range_end   = $last_week[4]['date'];
 
     // 表示範囲（最初の月曜日～最後の金曜日）のカレンダーを取得
-    $cal_stmt = $pdo -> prepare("
+    $cal_stmt = $pdo->prepare("
         SELECT calendar_date, department_id, is_holiday, start_period, end_period, description
         FROM school_calendar
         WHERE calendar_date BETWEEN :start_date AND :end_date
         AND department_id IN (:dept_id, 0)
         ORDER BY calendar_date ASC, department_id ASC
     ");
-    $cal_stmt -> execute([
+    $cal_stmt->execute([
         ':start_date' => $range_start,
         ':end_date'   => $range_end,
         ':dept_id'    => $dept_id,
     ]);
     $merged_cal = [];
-    foreach ($cal_stmt -> fetchAll(PDO::FETCH_ASSOC) as $c) {
+    foreach ($cal_stmt->fetchAll(PDO::FETCH_ASSOC) as $c) {
         $merged_cal[$c['calendar_date']] = $c;
     }
 
     // 対象生徒の出欠レコードを取得
-    $att_stmt = $pdo -> prepare("
+    $att_stmt = $pdo->prepare("
         SELECT attendance_date, period, attendance_status_id
         FROM attendance
         WHERE student_id = :student_id
         AND attendance_date BETWEEN :start_date AND :end_date
     ");
-    $att_stmt -> execute([
+    $att_stmt->execute([
         ':student_id' => $student_id,
         ':start_date' => $range_start,
         ':end_date'   => $range_end,
     ]);
     $att_map = [];
-    foreach ($att_stmt -> fetchAll(PDO::FETCH_ASSOC) as $a) {
+    foreach ($att_stmt->fetchAll(PDO::FETCH_ASSOC) as $a) {
         $att_map[$a['attendance_date']][$a['period']] = (int)$a['attendance_status_id'];
     }
 
@@ -925,7 +925,7 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
         'department_id'            => $dept_id,
         'grade'                    => $grade,
         'summary'                  => $student_summary,
-        'month_total_periods'      => $class_monthly['month_total_periods'] ,
+        'month_total_periods'      => $class_monthly['month_total_periods'],
         'cumulative_total_periods' => $class_monthly['cumulative_total_periods'],
         'target_grade'             => $class_monthly['target_grade'],
         'absence_limit'            => $class_monthly['absence_limit'],

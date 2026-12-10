@@ -351,49 +351,116 @@ $calendar_results = searchSchoolCalendar($pdo, $cal_filters);
     <script src="js/popup.js" defer></script>
     <script src="js/import_popup_csv.js" defer></script>
     <script>
-        document.getElementById('grade_count').addEventListener('input', function() {
+        document.getElementById('grade_count').addEventListener('change', function() {
             const gradeCount = Number(this.value);
             const list = document.getElementById('course-requirements-list');
+            const reference = document.getElementById('course-requirements-reference');
 
             list.innerHTML = '';
+            reference.innerHTML = '';
 
-            if (!Number.isInteger(gradeCount) || gradeCount < 1 || gradeCount > 10) {
+            if (this.value === '') {
                 return;
             }
 
-            for (let grade = 1; grade <= gradeCount; grade++) {
+            if (!Number.isInteger(gradeCount) || gradeCount < 0 || gradeCount > 2) {
+                return;
+            }
+
+            // 半年課程の場合
+            if (gradeCount === 0) {
                 const section = document.createElement('div');
                 section.className = 'course-requirement-item';
 
                 section.innerHTML = `
-            <h4>${grade}年次</h4>
+            <h4>半年課程</h4>
 
             <div>
                 <label>総訓練時間</label>
-                <input
-                    type="number"
-                    name="total_training_hours[]"
-                    min="1"
-                    required>
+                <input type="number" name="total_training_hours[]" min="1" required>
                 <span>時間</span>
             </div>
 
             <div>
                 <label>最大欠席時間</label>
-                <input
-                    type="number"
-                    name="max_absence_hours[]"
-                    min="0"
-                    required>
+                <input type="number" name="max_absence_hours[]" min="0" required>
                 <span>時間</span>
             </div>
-
-            
         `;
 
                 list.appendChild(section);
+            } else {
+                // 1年制以上の場合
+                for (let grade = 1; grade <= gradeCount; grade++) {
+                    const section = document.createElement('div');
+                    section.className = 'course-requirement-item';
+
+                    section.innerHTML = `
+                <h4>${grade}年次</h4>
+
+                <div>
+                    <label>総訓練時間</label>
+                    <input type="number" name="total_training_hours[]" min="1" required>
+                    <span>時間</span>
+                </div>
+
+                <div>
+                    <label>最大欠席時間</label>
+                    <input type="number" name="max_absence_hours[]" min="0" required>
+                    <span>時間</span>
+                </div>
+            `;
+
+                    list.appendChild(section);
+                }
             }
+
+            // ここで同じ課程期間の参考情報を取得する
+            loadCourseRequirementReference(gradeCount);
         });
+
+        async function loadCourseRequirementReference(gradeCount) {
+            const reference = document.getElementById('course-requirements-reference');
+
+            try {
+                const response = await fetch(
+                    `get_course_requirement_reference.php?grade_count=${gradeCount}`
+                );
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error(result.message);
+                }
+
+                if (result.references.length === 0) {
+                    reference.textContent = '参考にできるデータはありません';
+                    return;
+                }
+
+                const heading = document.createElement('h4');
+                heading.textContent = '参考：既存学科の終了要件';
+                reference.appendChild(heading);
+
+                for (const item of result.references) {
+                    const p = document.createElement('p');
+
+                    const courseName = gradeCount === 0 ?
+                        '半年課程' :
+                        `${item.grade}年`;
+
+                    p.textContent =
+                        `${courseName}の${item.department_name}：` +
+                        `総訓練時間${item.total_training_hours}時間、` +
+                        `最大欠席時間${item.max_absence_hours}時間`;
+
+                    reference.appendChild(p);
+                }
+            } catch (error) {
+                console.error('参考情報取得エラー：', error);
+                reference.textContent = '参考情報を取得できませんでした。';
+            }
+        }
     </script>
 </body>
 

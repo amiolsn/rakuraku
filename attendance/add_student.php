@@ -6,6 +6,7 @@ header('Content-Type: application/json; charset=UTF-8');
 require_once 'db.php';
 require_once 'auth.php';
 require_once 'functions.php';
+require_once 'student_number.php';
 
 try {
 
@@ -55,15 +56,17 @@ try {
 
 
     //入力値を取得
-    $studentId = trim($data['student_id'] ?? '');
+    $entryYear = trim((string)($data['entry_year'] ?? ''));
     $studentName = trim($data['student_name'] ?? '');
     $grade = trim((string)($data['grade'] ?? ''));
     $studentGroup = trim((string)($data['student_group'] ?? ''));
     $status = (string)($data['status'] ?? '');
+    $halfPeriod = $data['half_period'] ?? null;
 
     //必要項目の確認
     if (
-        $studentId === '' ||
+        !preg_match('/^\d{4}$/', $entryYear) ||
+        (int)$entryYear < 2000 ||
         $studentName === '' ||
         !ctype_digit($grade) ||
         (int)$grade < 1 ||
@@ -73,8 +76,39 @@ try {
         echo json_encode([
             'success' => false,
             'message' => '入力内容を確認してください。'
-        ]);
+        ], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+
+    $entryYear = (int)$entryYear;
+
+    global $departmentCourseTypes;
+
+    if (!isset($departmentCourseTypes[$departmentId])) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => '学科の課程情報が設定されていません。'
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $courseType = $departmentCourseTypes[$departmentId];
+
+    // 半年課程の場合は前期・後期を必須にする
+    if ($courseType === 'half_year') {
+
+        if (!in_array($halfPeriod, ['first_half', 'second_half'], true)) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => '入学時期を選択してください。'
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    } else {
+        // 半年課程以外では入学時期を使用しない
+        $halfPeriod = null;
     }
 
 
@@ -102,6 +136,27 @@ try {
 
     //usersとstudentsへの登録をまとめる
     $pdo->beginTransaction();
+
+    // 同じ学科への同時登録による番号重複を防ぐため、学科行をロック
+    $stmtLock = $pdo->prepare("
+    SELECT department_id
+    FROM department
+    WHERE department_id = ?
+    FOR UPDATE
+");
+    $stmtLock->execute([$departmentId]);
+
+    if (!$stmtLock->fetchColumn()) {
+        throw new RuntimeException('登録対象の学科が存在しません。');
+    }
+
+    // 学籍番号を自動生成
+    $studentId = generateStudentId(
+        $pdo,
+        $departmentId,
+        $entryYear,
+        $halfPeriod
+    );
 
     // user_idの次の番号を取得
     $stmtMax = $pdo->query("
@@ -162,6 +217,8 @@ try {
         'student_id' => $studentId,
         'department_id' => $departmentId,
         'user_id' => $userId,
+        'entry_year' => $entryYear,       // 追加
+        'half_period' => $halfPeriod,     // 追加
         'student_name' => $studentName,
         'grade' => (int)$grade,
         'student_group' => $studentGroup === '' ? null : $studentGroup,

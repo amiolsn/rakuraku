@@ -40,16 +40,19 @@ try {
         $departmentName === '' ||
         $gradeCount === false ||
         $gradeCount === null ||
-        $gradeCount < 1 ||
-        $gradeCount > 10
+        $gradeCount < 0 ||
+        $gradeCount > 2
     ) {
         throw new InvalidArgumentException('入力内容を確認してください。');
     }
 
+    // 終了要件の必要件数
+    $expectedCount = ($gradeCount === 0) ? 1 : $gradeCount;
+
     // 終了要件の入力チェック
     if (
         !is_array($courseRequirements) ||
-        count($courseRequirements) !== $gradeCount
+        count($courseRequirements) !== $expectedCount
     ) {
         throw new InvalidArgumentException('終了要件の入力内容が不正です。');
     }
@@ -75,8 +78,11 @@ try {
             FILTER_VALIDATE_INT
         );
 
+        // 正しいgradeを設定
+        $expectedGrade = ($gradeCount === 0) ? 1 : $index + 1;
+
         if (
-            $grade !== $index + 1 ||
+            $grade !== $expectedGrade  ||
             $totalHours === false ||
             $totalHours === null ||
             $totalHours < 1 ||

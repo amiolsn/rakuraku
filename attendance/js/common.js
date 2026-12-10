@@ -369,8 +369,12 @@ async function addData(button, config) {
                     return;
                 }
 
+                const gradeCount = Number(data.grade_count);
+
                 courseRequirements.push({
-                    grade: courseRequirements.length + 1,
+                    grade: gradeCount === 0
+                        ? 1
+                        : courseRequirements.length + 1,
                     total_training_hours: Number(totalTrainingHours),
                     max_absence_hours: Number(maxAbsenceHours)
                 });
@@ -529,4 +533,61 @@ document.addEventListener('change', async (event) => {
         console.error('学年取得エラー:', error);
         alert(error.message || '学年の取得に失敗しました。');
     }
+});
+
+// 半年課程の学科ID
+const halfYearDepartmentIds = ['5', '6'];
+
+// 前期・後期の選択欄を表示する
+function updateHalfPeriodVisibility(popup) {
+
+    const departmentSelect = popup.querySelector('#department_id');
+
+    // 管理者は選択欄、学科アカウントはdata属性から取得
+    const departmentId =
+        departmentSelect?.value ||
+        popup.dataset.departmentId;
+
+    const halfPeriodCell = popup.querySelector('#half-period-cell');
+    const halfPeriodSelect = popup.querySelector('#half_period');
+
+    if (!halfPeriodCell || !halfPeriodSelect) {
+        return;
+    }
+
+    const isHalfYear = halfYearDepartmentIds.includes(
+        String(departmentId)
+    );
+
+    halfPeriodCell.style.display = isHalfYear ? '' : 'none';
+
+    const halfPeriodHeader = popup.querySelector('#half-period-header');
+
+    if (halfPeriodHeader) {
+        halfPeriodHeader.style.display = isHalfYear ? '' : 'none';
+    }
+
+    // 半年課程以外では選択を解除
+    if (!isHalfYear) {
+        halfPeriodSelect.value = '';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+
+    const popup = document.querySelector('#student-popup');
+
+    if (!popup) {
+        return;
+    }
+
+    // 初期表示
+    updateHalfPeriodVisibility(popup);
+
+    // 管理者が学科を変更したとき
+    const departmentSelect = popup.querySelector('#department_id');
+
+    departmentSelect?.addEventListener('change', () => {
+        updateHalfPeriodVisibility(popup);
+    });
 });

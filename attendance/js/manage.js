@@ -22,37 +22,13 @@ const studentConfig = {
     addUrl: 'add_student.php',
     addMessage: '生徒情報を新規登録しました。',
     addFields: [
-        {
-            key: 'department_id',
-            elementId: 'department_id',
-            nullable: true
-        },
-        {
-            key: 'student_id',
-            elementId: 'student_id',
-            required: true
-        },
-        {
-            key: 'student_name',
-            elementId: 'student_name',
-            required: true,
-            fullName: true
-        },
-        {
-            key: 'grade',
-            elementId: 'grade',
-            required: true
-        },
-        {
-            key: 'student_group',
-            elementId: 'student_group',
-            nullable: true
-        },
-        {
-            key: 'status',
-            radioName: 'status',
-            required: true
-        }
+        { key: 'department_id', elementId: 'department_id', nullable: true },
+        { key: 'entry_year', elementId: 'entry_year', required: true },
+        { key: 'student_name', elementId: 'student_name', required: true, fullName: true },
+        { key: 'grade', elementId: 'grade', required: true },
+        { key: 'half_period', elementId: 'half_period', nullable: true },
+        { key: 'student_group', elementId: 'student_group', nullable: true },
+        { key: 'status', radioName: 'status', required: true }
     ]
 };
 

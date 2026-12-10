@@ -9,12 +9,17 @@
 
 require_once 'csv_helper.php';
 require_once 'functions.php';
+require_once 'student_number.php';
+
+
 function importStudents(
     PDO $pdo,
     ?int $departmentId,
     bool $isAdminAccount,
     string $tmpPath
 ): string {
+
+    global $departmentCourseTypes;
 
     // 文字コードをUTF-8に変換してCSVを開く
     $handle = openCsvAsUtf8($tmpPath);
@@ -26,20 +31,22 @@ function importStudents(
 
         // 生徒CSVの列名対応表
         $aliases = [
-            'student_id' => ['student_id', '学籍番号'],
             'department_id' => ['department_id', '学科ID', '学科番号'],
+            'entry_year' => ['entry_year', '入学年度'],
             'student_name' => ['student_name', '氏名', '生徒氏名'],
             'grade' => ['grade', '学年'],
+            'half_period' => ['half_period', '入学時期'],
             'student_group' => ['student_group', 'クラス', '組'],
             'status' => ['status', '在校状況', '在籍状況']
         ];
 
         // 必須項目
         $requiredFields = [
-            'student_id',
             'department_id',
+            'entry_year',
             'student_name',
             'grade',
+            'half_period',
             'student_group',
             'status'
         ];
@@ -55,7 +62,7 @@ function importStudents(
 
         // CSV全行を読み込み、先に入力チェックする
         $students = [];
-        $studentIds = [];
+        // $studentIds = [];
         $lineNumber = 1;
 
 
@@ -69,10 +76,11 @@ function importStudents(
             }
 
             //student_idに対応付けている別名をtrimするようにしている
-            $studentId = trim($row[$headerMap['student_id']] ?? '');
             $department_id = trim($row[$headerMap['department_id']] ?? '');
+            $entryYear = trim($row[$headerMap['entry_year']] ?? '');
             $studentName = trim($row[$headerMap['student_name']] ?? '');
             $grade = trim($row[$headerMap['grade']] ?? '');
+            $halfPeriod = trim($row[$headerMap['half_period']] ?? '');
             $studentGroup = trim($row[$headerMap['student_group']] ?? '');
             $status = trim($row[$headerMap['status']] ?? '');
 
@@ -80,25 +88,27 @@ function importStudents(
             // 問題がなければ登録処理を行う
             //必要項目の確認
             if (
-                $studentId === '' ||
                 $department_id === '' ||
+                !preg_match('/^\d{4}$/', $entryYear) ||
+                (int)$entryYear < 2000 ||
                 $studentName === '' ||
                 !ctype_digit($grade) ||
                 (int)$grade < 1 ||
                 !in_array($status, ['0', '1'], true)
             ) {
-                http_response_code(400);
                 throw new RuntimeException(
                     "{$lineNumber}行目：入力内容を確認してください。"
                 );
             }
 
+            $entryYear = (int)$entryYear;
+
             // CSV内で学籍番号が重複していないか確認
-            if (isset($studentIds[$studentId])) {
-                throw new RuntimeException(
-                    "{$lineNumber}行目：学籍番号が重複しています。"
-                );
-            }
+            // if (isset($studentIds[$studentId])) {
+            //     throw new RuntimeException(
+            //         "{$lineNumber}行目：学籍番号が重複しています。"
+            //     );
+            // }
 
 
             $csvDepartmentId = $department_id;
@@ -124,6 +134,38 @@ function importStudents(
                 $isAdminAccount
             );
 
+
+
+
+            if (!isset($departmentCourseTypes[$resolvedDepartmentId])) {
+                throw new RuntimeException(
+                    "{$lineNumber}行目：学科の課程情報が設定されていません。"
+                );
+            }
+
+            $courseType = $departmentCourseTypes[$resolvedDepartmentId];
+
+
+
+            // 半年課程の入学時期を確認
+            if ($courseType === 'half_year') {
+
+                if (!in_array($halfPeriod, ['first_half', 'second_half'], true)) {
+                    throw new RuntimeException(
+                        "{$lineNumber}行目：入学時期は前期または後期を指定してください。"
+                    );
+                }
+            } else {
+
+                if ($halfPeriod !== '') {
+                    throw new RuntimeException(
+                        "{$lineNumber}行目：半年課程以外では入学時期を指定できません。"
+                    );
+                }
+
+                $halfPeriod = null;
+            }
+
             // 確定した学科の修業年限を取得
             $years = getDepartmentYears($pdo, $resolvedDepartmentId);
 
@@ -148,11 +190,12 @@ function importStudents(
             }
 
 
-            $studentIds[$studentId] = true;
+            // $studentIds[$studentId] = true;
 
             $students[] = [
-                'student_id' => $studentId,
                 'department_id' => $resolvedDepartmentId,
+                'entry_year' => $entryYear,
+                'half_period' => $halfPeriod,
                 'student_name' => $studentName,
                 'grade' => (int)$grade,
                 'student_group' => $studentGroup === ''
@@ -175,6 +218,32 @@ function importStudents(
     $pdo->beginTransaction();
 
     try {
+
+        // 登録対象の学科IDを取得（重複を除く）
+        $departmentIds = array_values(
+            array_unique(array_column($students, 'department_id'))
+        );
+
+        // 学科ID順に並べる
+        sort($departmentIds, SORT_NUMERIC);
+
+        // 学科ごとにロック
+        $stmtLock = $pdo->prepare("
+    SELECT department_id
+    FROM department
+    WHERE department_id = ?
+    FOR UPDATE
+");
+
+        foreach ($departmentIds as $id) {
+            $stmtLock->execute([$id]);
+
+            if ($stmtLock->fetchColumn() === false) {
+                throw new RuntimeException('登録先の学科が見つかりません。');
+            }
+        }
+
+
 
         $stmtMax = $pdo->query("
         SELECT MAX(user_id)
@@ -205,20 +274,27 @@ function importStudents(
 
         foreach ($students as $student) {
 
+            $studentId = generateStudentId(
+                $pdo,
+                $student['department_id'],
+                $student['entry_year'],
+                $student['half_period']
+            );
+
             $password = 'password123';
 
             // usersに登録
             $stmtUser->execute([
                 ':user_id' => $nextUserId,
                 ':usertype_id' => 3,
-                ':login_id' => $student['student_id'],
+                ':login_id' => $studentId,
                 ':password' => $password
             ]);
 
 
             // studentsに登録
             $stmtStudent->execute([
-                ':student_id' => $student['student_id'],
+                ':student_id' => $studentId,
                 ':department_id' => $student['department_id'],
                 ':user_id' => $nextUserId,
                 ':student_name' => $student['student_name'],
