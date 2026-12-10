@@ -36,7 +36,7 @@ try {
             $target_dept_id  = $student_monthly['department_id'] ?? null;
         } else {
             $student_detail = getStudentTotalSummary($pdo, $student_id, $view_grade);
-            $target_dept_id = $student_detail['department_id'];
+            $target_dept_id = $student_detail['department_id'] ?? null;
         }
     }
 
@@ -51,7 +51,7 @@ try {
     }
 
     $has_data = ($student_detail !== null || $student_monthly !== null);
-    $base_qs  = $is_student_user ? '' : "$student_id=($student_id)&";
+    $base_qs  = $is_student_user ? '' : "$student_id={$student_id}&";
 } catch (PDOException $e) {
     die('データ取得エラー: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
 }
@@ -62,7 +62,7 @@ try {
 
 <head>
     <meta charset="UTF-8">
-    <title>らくらく出席簿 - 出席状況。勤怠推移</title>
+    <title>らくらく出席簿 - 出席状況・勤怠推移</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/tab.css">
     <link rel="stylesheet" href="css/summary.css">
@@ -130,7 +130,7 @@ try {
 
     <div class="summary-container">
         <div class="summary-header no-print" style="max-width: 980px; margin: 0 auto 12px auto;">
-            <h2>出席状況。勤怠推移</h2>
+            <h2>出席状況・勤怠推移</h2>
             <div style="display: flex; gap: 8px;">
                 <?php if (!$is_student_user): ?>
                     <?php
@@ -166,7 +166,7 @@ try {
                     </ul>
                     <div class="tabbody-h" id="tabbody-h">
                         <div class="table-container">
-                            <?php if ($active_tab === 'monthly'):?>
+                            <?php if ($active_tab === 'monthly'): ?>
                                 <?php include 'components/_student_monthly.php'; ?>
                             <?php else: ?>
                                 <!-- 2年生以上の場合は訓練全期間タブで年次切り替え表示 -->
@@ -182,7 +182,7 @@ try {
                                             <?php
                                             $fy_label     = $st_enroll_fy + ($g - 1);
                                             $is_active    = ($st_view_grade === $g);
-                                            $link_url     = "student_summary.php?{$base_qs}tab=total&view_grade={$g}"
+                                            $link_url     = "student_summary.php?{$base_qs}tab=total&view_grade={$g}";
                                             ?>
                                             <a href="<?= $link_url ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none;' : '' ?>">
                                                 <?= $g ?>年次(<?= $fy_label ?>年度)

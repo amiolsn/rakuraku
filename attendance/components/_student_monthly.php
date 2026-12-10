@@ -75,10 +75,10 @@ $month_label   = date('Y年n月', strtotime("{$target_month}-01"));
             <input type="hidden" name="tab" value="monthly">
 
             <div class="month-navigation">
-                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $prev_month ?>" class="btn-nav" title="前月へ">◀ 前月</a>
-                <input type="month" name="month" value="<?= htmlspecialchars($target_month, ENT_QUOTES, 'UTF-8') ?>" onchange="this.form.submit()">
-                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $next_month ?>" class="btn-nav" title="翌月へ">翌月 ▶</a>
-                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $current_month ?>" class="btn-nav btn-today">今月</a>
+                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $prev_month ?>" class="btn-nav" title="前月へ" onclick="saveStudentMonthlyScroll()">◀ 前月</a>
+                <input type="month" name="month" value="<?= htmlspecialchars($target_month, ENT_QUOTES, 'UTF-8') ?>" onchange="saveStudentMonthlyScroll(); this.form.submit()">
+                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $next_month ?>" class="btn-nav" title="翌月へ" onclick="saveStudentMonthlyScroll()">翌月 ▶</a>
+                <a href="student_summary.php?<?= $base_qs ?>tab=monthly&month=<?= $current_month ?>" class="btn-nav btn-today" onclick="saveStudentMonthlyScroll()">今月</a>
             </div>
         </form>
 
@@ -98,8 +98,8 @@ $month_label   = date('Y年n月', strtotime("{$target_month}-01"));
                             <?php foreach ($week_days as $idx => $day): ?>
                                 <?php
                                     $is_late_col = ($idx === count($week_days) - 1);
-                                $border_cls      = $is_late_col ? '' : 'border_day_end';
-                                $th_cls          = $day['is_other_month'] ? 'other_month_header' : 'day-group-header';
+                                $border_cls      = $is_late_col ? '' : 'border-day-end';
+                                $th_cls          = $day['is_other_month'] ? 'other-month-header' : 'day-group-header';
                                 ?>
                                 <th colspan="<?= $max_period ?>" class="<?= $th_cls ?> <?= $border_cls ?>">
                                     <?= $day['month'] ?>月<?= $day['day'] ?>日 (<?= $day['week_day'] ?>)
@@ -134,10 +134,134 @@ $month_label   = date('Y年n月', strtotime("{$target_month}-01"));
                         </tr>
                     </thead>
 
-                    <!-- ここから続き -->
-                    <tbody></tbody>
+                    <tbody>
+                        <!-- 3段目：出欠ステータス -->
+                        <tr>
+                            <?php foreach ($week_days as $idx => $day): ?>
+                                <?php
+                                    $is_last_col = ($idx === count($week_days) - 1);
+                                $border_cls      = $is_last_col ? '' : 'border-day-end';
+                                ?>
+                                <?php if ($day['is_other_month']): ?>
+                                    <?php for ($p = 1; $p <= $max_period; $p++): ?>
+                                        <td class="other-month-cell <?= ($p === $max_period) ? $border_cls : '' ?>">-</td>
+                                    <?php endfor; ?>
+                                <?php elseif ($day['is_holiday'] || $day['start_period'] <= 0): ?>
+                                    <td colspan="<?= $max_period ?>" class="holiday-cell <?= $border_cls ?>">-</td>
+                                <?php else: ?>
+                                    <?php for ($p = 1; $p <= $max_period; $p++): ?>
+                                        <?php
+                                            $cell_border = ($p === $max_period) ? $border_cls : '';
+                                        if ($p < $day['start_period'] || $p > $day['end_period']) {
+                                            echo "<td class=\"holiday-cell {$cell_border}\">-</td>";
+                                            continue;
+                                        }
+
+                                        $st_val = $day['periods'][$p] ?? null;
+                                        $cls    = 'cell-period';
+                                        $label  = '';
+                                        if ($st_val === 1) {
+                                            $label = '〇';
+                                        } elseif ($st_val === 2) {
+                                            $cls .= ' status-absent';
+                                            $label = '欠';
+                                        } elseif ($st_val === 3) {
+                                            $cls .= ' status-late';
+                                            $label = '遅';
+                                        } elseif ($st_val === 4) {
+                                            $cls .= ' status-leave';
+                                            $label = '公';
+                                        }
+                                        ?>
+                                        <td class="<?= $cls ?> <?= $cell_border ?>"><?= $label ?></td>
+                                    <?php endfor; ?>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </tr>
+                    </tbody>
                 </table>
             </div>
         <?php endforeach; ?>
     </div>
+
+    <!-- 下部：月間集計 ＆ 年度累計サマリー -->
+    <?php if ($summary === null): ?>
+        <p style="padding: 16px; background: #f8fafc; border-radius: 6px; color: #64748b;">
+            <?= htmlspecialchars($month_label, ENT_QUOTES, 'UTF-8') ?>の集計対象データはありません（入校前の年月です）。
+        </p>
+    <?php else: ?>
+        <?php
+            $is_low_cumul = ($student_monthly['cumulative_total_periods'] > 0 && $summary['cumulative_rate'] < 80.0);
+        $is_danger_remain = ($summary['remaining_absent_h'] <= 20);
+        ?>
+        <div class="table-box">
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th colspan="2" class="border-day-end">日数</th>
+                        <th colspan="2" class="border-day-end">回数</th>
+                        <th colspan="3" class="border-day-end">今月時間数</th>
+                        <th colspan="3">年度累計（入校～当月）</th>
+                    </tr>
+                    <tr>
+                        <th>出席</th>
+                        <th class="border-day-end">欠席</th>
+                        <th>遅刻</th>
+                        <th class="border-day-end">早退</th>
+                        <th>出席(h)</th>
+                        <th>欠席(h)</th>
+                        <th class="border-day-end">出席率</th>
+                        <th>欠席(h)</th>
+                        <th>通算出席率</th>
+                        <th>残猶予時間</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong><?= $summary['present_days'] ?></strong></td>
+                        <td class="border-day-end <?= $summary['absent_days'] > 0 ? 'text-absent' : '' ?>">
+                            <strong><?= $summary['absent_days'] ?></strong>
+                        </td>
+                        <td class="<?= $summary['late_count'] > 0 ? 'text-late' : '' ?>">
+                            <strong><?= $summary['late_count'] ?></strong>
+                        </td>
+                        <td class="border-day-end <?= $summary['early_count'] > 0 ? 'text-early' : '' ?>">
+                            <strong><?= $summary['early_count'] ?></strong>
+                        </td>
+                        <td>
+                            <strong><?= $summary['month_present_h'] ?></strong>
+                        </td>
+                        <td class="<?= $summary['month_absent_h'] > 0 ? 'text-absent' : '' ?>">
+                            <strong><?= $summary['month_absent_h'] ?></strong>
+                        </td>
+                        <td class="border-day-end">
+                            <strong><?= number_format($summary['month_rate'], 1) ?>%</strong>
+                        </td>
+                        <td class="<?= $summary['cumulative_absent_h'] > 0 ? 'text-absent' : '' ?>">
+                            <strong><?= $summary['cumulative_absent_h'] ?></strong>
+                        </td>
+                        <td class="<?= $is_low_cumul ? 'alert-rate' : '' ?>">
+                            <strong><?= number_format($summary['cumulative_rate'], 1) ?>%</strong>
+                        </td>
+                        <td class="<?= $is_danger_remain ? 'alert-remain' : '' ?>">
+                            <strong><?= $summary['remaining_absent_h'] ?></strong>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
 </div>
+
+<script>
+    function saveStudentMonthlyScroll() {
+        sessionStorage.setItem('studentMonthlyScrollY', String(window.scrollY));
+    }
+    (function () {
+        const saveY = sessionStorage.getItem('studentMonthlyScrollY');
+        if (saveY !== null) {
+            sessionStorage.removeItem('studentMonthlyScrollY');
+            window.scrollTo(0, parseInt(saveY, 10));
+        }
+    })();
+</script>

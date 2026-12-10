@@ -768,7 +768,7 @@ function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = nu
 /**
  * 生徒1名分の月間出欠データを取得する（週別・時限別一覧 + 月間・年度累計サマリー）
  *
- * @param PDO %pdo
+ * @param  PDO        $pdo
  * @param  int        $student_id
  * @param  string     $target_month 対象年月
  * @return array|null
@@ -776,13 +776,13 @@ function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = nu
 function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_month): ?array
 {
     $stmt = $pdo -> prepare("
-        SELECT s.student_id, s.student_name, s.department_id, s.grade, d.department_name,
+        SELECT s.student_id, s.student_name, s.department_id, s.grade, d.department_name
         FROM students s
         LEFT JOIN department d ON s.department_id = d.department_id
         WHERE s.student_id = :student_id
     ");
     $stmt -> execute([':student_id' => $student_id]);
-    $student = $stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $student = $stmt -> fetch(PDO::FETCH_ASSOC);
 
     if (!$student) {
         return null;
@@ -808,9 +808,9 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
     $last_day_ts = strtotime($last_day);
     $first_w     = (int)date('w', $first_ts);
 
-    if ($first_ts === 0) {
+    if ($first_w === 0) {
         $start_monday_ts = strtotime('+1 day', $first_ts);
-    } elseif ($first_ts === 6) {
+    } elseif ($first_w === 6) {
         $start_monday_ts = strtotime('+2 days', $first_ts);
     } else {
         $diff            = $first_w - 1;
@@ -831,7 +831,7 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
                 'month'          => (int)date('n', $d_ts),
                 'day'            => (int)date('j', $d_ts),
                 'week_day'       => $week_names[$i],
-                'is_other_month' => (substr($d_ts, 0, 7) !== $target_month),
+                'is_other_month' => (substr($d_str, 0, 7) !== $target_month),
             ];
         }
         $raw_weeks[]    = $week_days;
@@ -874,7 +874,7 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
     ]);
     $att_map = [];
     foreach ($att_stmt -> fetchAll(PDO::FETCH_ASSOC) as $a) {
-        $att_map[$a['attendance_date']][$a['period']] = (int)$a['attendance_status_id'];
+        $att_map[$a['attendance_date']][(int)$a['period']] = (int)$a['attendance_status_id'];
     }
 
     // 週ごとのデータの組み立て
@@ -900,7 +900,7 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
             $periods = [];
             if (!$is_out && !$is_holiday && $start_p > 0 && $end_p >= $start_p) {
                 for ($p = $start_p; $p <= $end_p; $p++) {
-                    $periods[$p] = $att_stmt[$d_str][$p] ?? null;
+                    $periods[$p] = $att_map[$d_str][$p] ?? null;
                 }
             }
 
@@ -921,15 +921,15 @@ function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_mont
     }
 
     return [
-        'student'                  => $student,
-        'department_id'            => $dept_id,
-        'grade'                    => $grade,
-        'summary'                  => $student_summary,
-        'month_total_periods'      => $class_monthly['month_total_periods'] ,
-        'cumulative_total_periods' => $class_monthly['cumulative_total_periods'],
-        'target_grade'             => $class_monthly['target_grade'],
-        'absence_limit'            => $class_monthly['absence_limit'],
-        'week'                     => $weeks,
-        'max_period'               => $max_period,
+        'student'                   => $student,
+        'department_id'             => $dept_id,
+        'grade'                     => $grade,
+        'summary'                   => $student_summary,
+        'month_total_periods'       => $class_monthly['month_total_periods'],
+        'cumulative_total_periods'  => $class_monthly['cumulative_total_periods'],
+        'target_grade'              => $class_monthly['target_grade'],
+        'absence_limit'             => $class_monthly['absence_limit'],
+        'weeks'                     => $weeks,
+        'max_period'                => $max_period,
     ];
 }
