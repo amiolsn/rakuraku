@@ -2,60 +2,65 @@
 
 /**
  * 情報システム科 1年生(2026/04/01 ～ 2026/12/22) および 2年生(2025/04/01 ～ 2026/12/22)の
- * 出欠テストデータ生成スクリプト（危険信号アラート確認用データ含む）
- * ※事前に学校カレンダー（2025/04/01 ～ 2026/12/22）の登録が必要
+ * 出欠テストデータ生成スクリプト
+ *
+ * 【生成パターン（各学年）】
+ * ・絶望的に手遅れな生徒：1名（欠席上限を大幅超過・残猶予 0h）
+ * ・あと少しでアウト生徒：1～2名（残猶予 7h～19h の警告ライン）
+ * ・無遅刻無欠席（皆勤）：1名（出席率 100.0%）
+ * ・一般生徒：その他全員（全体にそこそこ欠席・遅刻・公欠あり）
  */
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../functions.php';
 
-set_time_limit(300);    // 処理タイムアウト防止
+set_time_limit(300); // 処理タイムアウト防止
 
 try {
     $pdo->beginTransaction();
 
     echo "<h3>出欠テストデータ生成開始</h3>";
 
-    // 1. マスタデータ取得(生徒・科目・教員）
-    $dept_stmt = $pdo -> query("
+    // 1. マスタデータ取得（学科・科目・教員・生徒）
+    $dept_stmt = $pdo->query("
         SELECT department_id
         FROM department
         WHERE department_name LIKE '%情報システム科%'
         LIMIT 1
     ");
-    $dept_id = $dept_stmt -> fetchColumn() ?: 1;
+    $dept_id = (int)($dept_stmt->fetchColumn() ?: 1);
 
-    $subject_stmt = $pdo -> prepare("
+    $subject_stmt = $pdo->prepare("
         SELECT subject_id
         FROM subjects
         WHERE department_id = :dept_id
     ");
-    $subject_stmt -> execute([':dept_id' => $dept_id]);
-    $subject_ids = $subject_stmt -> fetchAll(PDO::FETCH_COLUMN);
+    $subject_stmt->execute([':dept_id' => $dept_id]);
+    $subject_ids = $subject_stmt->fetchAll(PDO::FETCH_COLUMN);
 
-    $teacher_stmt = $pdo -> prepare("
+    $teacher_stmt = $pdo->prepare("
         SELECT teacher_id
         FROM teachers
         WHERE department_id = :dept_id
     ");
-    $teacher_stmt -> execute([':dept_id' => $dept_id]);
-    $teacher_ids = $teacher_stmt -> fetchAll(PDO::FETCH_COLUMN);
+    $teacher_stmt->execute([':dept_id' => $dept_id]);
+    $teacher_ids = $teacher_stmt->fetchAll(PDO::FETCH_COLUMN);
 
     if (empty($subject_ids) || empty($teacher_ids)) {
-        throw new Exception("科目または教員マスタが見つかりません。マスタデータを先に登録してください");
+        throw new Exception("科目または教員マスタが見つかりません。マスタデータを先に登録してください。");
     }
 
-    $students_stmt = $pdo -> prepare("
+    $students_stmt = $pdo->prepare("
         SELECT student_id, student_name, grade
         FROM students
         WHERE department_id = :dept_id
-            AND status = 1
-        ORDER BY grade ASC, student_id ASC 
+          AND status = 1
+        ORDER BY grade ASC, student_id ASC
     ");
-    $students_stmt -> execute([':dept_id' => $dept_id]);
-    $all_students = $students_stmt -> fetchAll(PDO::FETCH_ASSOC);
+    $students_stmt->execute([':dept_id' => $dept_id]);
+    $all_students = $students_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    $students_grade1 = array_values(array_filter($all_students, fn ($s) => (int)$s['grade'] == 1));
-    $students_grade2 = array_values(array_filter($all_students, fn ($s) => (int)$s['grade'] == 2));
+    $students_grade1 = array_values(array_filter($all_students, fn ($s) => (int)$s['grade'] === 1));
+    $students_grade2 = array_values(array_filter($all_students, fn ($s) => (int)$s['grade'] === 2));
 
     echo "・対象生徒: 1年生 " . count($students_grade1) . "名 / 2年生 " . count($students_grade2) . "名<br>";
 
@@ -63,29 +68,28 @@ try {
     if (!empty($all_students)) {
         $target_ids   = array_column($all_students, 'student_id');
         $placeholders = implode(',', array_fill(0, count($target_ids), '?'));
-        $del_stmt     = $pdo -> prepare("DELETE FROM attendance WHERE student_id IN ({$placeholders})");
-        $del_stmt -> execute($target_ids);
-        echo "既存の出欠データをリセットしました。（削除件数: " . $del_stmt -> rowCount(). "件<br>";
+        $del_stmt     = $pdo->prepare("DELETE FROM attendance WHERE student_id IN ({$placeholders})");
+        $del_stmt->execute($target_ids);
+        echo "・既存の出欠データをリセットしました（削除件数: " . $del_stmt->rowCount() . "件）<br>";
     }
 
-    // 2. カレンダーから授業日を取得
+    // 2. カレンダーから授業日を取得（学科個別設定優先）
     $get_school_days = function (PDO $pdo, string $start, string $end, int $dept_id) {
-        $stmt = $pdo -> prepare("
+        $stmt = $pdo->prepare("
             SELECT calendar_date, department_id, is_holiday, start_period, end_period
             FROM school_calendar
-            WHERE calendar_date
-                BETWEEN :start AND :end
-            AND department_id IN (:dept_id, 0)
+            WHERE calendar_date BETWEEN :start AND :end
+              AND department_id IN (:dept_id, 0)
             ORDER BY calendar_date ASC, department_id ASC
         ");
-        $stmt -> execute([
+        $stmt->execute([
             ':start'   => $start,
             ':end'     => $end,
             ':dept_id' => $dept_id,
         ]);
 
         $merged = [];
-        foreach ($stmt -> fetchAll(PDO::FETCH_ASSOC) as $row) {
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $merged[$row['calendar_date']] = $row;
         }
 
@@ -102,27 +106,68 @@ try {
         return $days;
     };
 
-    // 1年生: 2026年4月1日 ～ 12月22日
     $days_grade1 = $get_school_days($pdo, '2026-04-01', '2026-12-22', $dept_id);
-    // 2年生: 2025年4月1日 ～ 2026年12月22日
     $days_grade2 = $get_school_days($pdo, '2025-04-01', '2026-12-22', $dept_id);
 
     if (empty($days_grade1) || empty($days_grade2)) {
-        throw new Exception("授業データが見つかりません。先に setup_calendar.php を実行してください。");
+        throw new Exception("授業データが見つかりません。先に学校カレンダー（2025/04/01 ～ 2026/12/22）を生成してください。");
     }
 
-    echo "・授業日数: 1年生=" .count($days_grade1) . "日 / 2年生=" . count($days_grade2) . "日<br>";
+    echo "・授業日数: 1年生=" . count($days_grade1) . "日 / 2年生=" . count($days_grade2) . "日<br>";
 
-    // 3. 出欠パターン定義と投入処理
+    // 3. 指定した目標欠席時間ぴったりになるよう、授業日リストに欠席コマを自然分散させるヘルパー関数
+    $allocate_absences = function (array $day_list, int $target_hours): array {
+        $map = []; // ['YYYY-MM-DD' => [period => true]]
+        if ($target_hours <= 0 || empty($day_list)) {
+            return $map;
+        }
 
-    // 出欠ステータスID(1:出席, 2:欠席, 3:遅刻, 4:公欠)
+        $shuffled = $day_list;
+        shuffle($shuffled);
+
+        $remain = $target_hours;
+        foreach ($shuffled as $day) {
+            if ($remain <= 0) {
+                break;
+            }
+            $d       = $day['calendar_date'];
+            $start_p = $day['start_period'];
+            $end_p   = $day['end_period'];
+            $day_len = $end_p - $start_p + 1;
+
+            // 終日欠席・午後欠席・午前一部欠席から自然なパターンを選択
+            $pat = mt_rand(1, 10);
+            if ($pat <= 5 && $remain >= $day_len) {
+                $s = $start_p;
+                $e = $end_p;
+            } elseif ($pat <= 8 && $remain >= 3) {
+                $e = $end_p;
+                $s = max($start_p, $end_p - min(2, $remain - 1));
+            } else {
+                $len = min($remain, $day_len, mt_rand(1, 2));
+                $s   = $start_p;
+                $e   = $start_p + $len - 1;
+            }
+
+            for ($p = $s; $p <= $e; $p++) {
+                if ($remain <= 0) {
+                    break;
+                }
+                $map[$d][$p] = true;
+                $remain--;
+            }
+        }
+
+        return $map;
+    };
+
+    // 出欠ステータス定数
     $STATUS_PRESENT = 1;
     $STATUS_ABSENT  = 2;
     $STATUS_LATE    = 3;
     $STATUS_EXCUSED = 4;
 
-    // 学校全体の交通渋滞・バス遅延日（1限複数人遅刻）を事前に決定
-    // 約1.5％の確率（2～3か月に1回）で朝の交通渋滞が発生
+    // 交通渋滞・バス遅延日（1限複数人遅刻）を事前決定
     $traffic_jam_dates = [];
     $all_unique_dates  = array_unique(array_merge(
         array_column($days_grade1, 'calendar_date'),
@@ -134,22 +179,21 @@ try {
         }
     }
 
-    // DB登録用プリペアドステイトメント(既存データがあれば上書き更新）
-    $insert_stmt = $pdo -> prepare("
-        INSERT INTO attendance(
+    $insert_stmt = $pdo->prepare("
+        INSERT INTO attendance (
             student_id,
             attendance_date,
             period,
             subject_id,
             teacher_id,
-            attendance_status_id 
+            attendance_status_id
         ) VALUES (
             :student_id,
             :attendance_date,
             :period,
             :subject_id,
             :teacher_id,
-            :status_id 
+            :status_id
         ) ON DUPLICATE KEY UPDATE
             subject_id = VALUES(subject_id),
             teacher_id = VALUES(teacher_id),
@@ -158,182 +202,215 @@ try {
 
     $total_records = 0;
 
-    // 学年ごとの生徒・授業日ループ処理
-    $insert_for_grade = function (array $students, array $days, int $grade) use ($pdo, $dept_id, &$insert_stmt, &$total_records, $subject_ids, $teacher_ids, $traffic_jam_dates, $STATUS_PRESENT, $STATUS_ABSENT, $STATUS_LATE, $STATUS_EXCUSED) {
-        if (empty($students)) {
+    // 4. 学年ごとの生成処理
+    $insert_for_grade = function (array $students, array $days, int $grade) use (
+        $pdo,
+        $dept_id,
+        &$insert_stmt,
+        &$total_records,
+        $subject_ids,
+        $teacher_ids,
+        $traffic_jam_dates,
+        $allocate_absences,
+        $STATUS_PRESENT,
+        $STATUS_ABSENT,
+        $STATUS_LATE,
+        $STATUS_EXCUSED
+    ) {
+        $st_count = count($students);
+        if ($st_count === 0) {
             return;
         }
 
-        $all_student_ids = array_column($students, 'student_id');
+        $today_str     = date('Y-m-d');
+        $absence_limit = getAbsenceLimitHours($pdo, $dept_id, $grade);
 
-        // 欠席時間の上限時間を取得し、危険信号生徒($s_id === 0)の目標欠席時間を設定(残猶予12時間前後)
-        $absence_limit     = getAbsenceLimitHours($pdo, $dept_id, $grade);
-        $target_alert_abs  = max(1, $absence_limit - 12);
-        $alert_absent_used = 0;
-        $today_str         = date('Y-m-d');
+        // 「今日以前」と「明日～12/22」に日程を分割
+        $past_days   = array_values(array_filter($days, fn ($d) => $d['calendar_date'] <= $today_str));
+        $future_days = array_values(array_filter($days, fn ($d) => $d['calendar_date'] > $today_str));
 
-
-        foreach ($days as $day) {
-            if ($day['calendar_date'] <= $today_str) {
-                $past_periods += ($day['end_period'] - $day['start_period'] + 1);
+        $calc_periods = function (array $d_list): int {
+            $sum = 0;
+            foreach ($d_list as $d) {
+                $sum += ($d['end_period'] - $d['start_period'] + 1);
             }
+            return $sum;
+        };
+
+        $past_periods   = $calc_periods($past_days);
+        $future_periods = $calc_periods($future_days);
+
+        // 各生徒の役割・目標欠席時間・欠席スケジュールマップを事前構築
+        $student_plans     = [];
+        $non_perfect_ids   = []; // 皆勤以外の生徒IDリスト（渋滞遅刻対象用）
+
+        foreach ($students as $s_idx => $student) {
+            $st_id = (int)$student['student_id'];
+
+            // 役割の割り当て
+            if ($s_idx === 0) {
+                $role       = 'hopeless';
+                $role_label = '絶望的（上限超過・手遅れ）';
+                $past_abs   = $absence_limit + mt_rand(45, 65);
+                $future_abs = min($future_periods, mt_rand(7, 14));
+            } elseif ($s_idx === 1 && $st_count >= 3) {
+                $role       = 'borderline_1';
+                $role_label = 'あと少しでアウト①（超ギリギリ）';
+                // 今日時点で残猶予 14h → 12/22時点で残猶予 7h
+                $past_abs   = max(1, $absence_limit - 14);
+                $future_abs = min($future_periods, 7);
+            } elseif ($s_idx === 2 && $st_count >= 5) {
+                $role       = 'borderline_2';
+                $role_label = 'あと少しでアウト②（警告ライン）';
+                // 今日時点で残猶予 19h → 12/22時点で残猶予 14h
+                $past_abs   = max(1, $absence_limit - 19);
+                $future_abs = min($future_periods, 5);
+            } elseif ($s_idx === $st_count - 1 && $st_count >= 2) {
+                $role       = 'perfect';
+                $role_label = '無遅刻・無欠席（皆勤）';
+                $past_abs   = 0;
+                $future_abs = 0;
+            } else {
+                $role       = 'normal';
+                $role_label = '一般（そこそこ欠席あり）';
+                // 全体の 4% ～ 11% 程度の欠席（月1～2回ペース）
+                $rate_permil = mt_rand(40, 110);
+                $past_abs    = (int)round($past_periods * ($rate_permil / 1000));
+                $future_abs  = (int)round($future_periods * ($rate_permil / 1000));
+                // 安全のため上限の65%以内に収める
+                $max_normal  = (int)floor($absence_limit * 0.65);
+                if ($past_abs + $future_abs > $max_normal) {
+                    $past_abs   = (int)floor($max_normal * 0.9);
+                    $future_abs = $max_normal - $past_abs;
+                }
+            }
+
+            if ($role !== 'perfect') {
+                $non_perfect_ids[] = $st_id;
+            }
+
+            $absent_map = array_replace_recursive(
+                $allocate_absences($past_days, $past_abs),
+                $allocate_absences($future_days, $future_abs)
+            );
+
+            $student_plans[$st_id] = [
+                'role'          => $role,
+                'role_label'    => $role_label,
+                'absent_map'    => $absent_map,
+                'is_late_habit' => ($role === 'normal' && ($s_idx % 4 === 3)),
+                'past_abs_cnt'  => 0,
+                'total_abs_cnt' => 0,
+            ];
         }
 
-        // 今日時点で確実に残猶予時間20時間以下＆出席率80％未満になる目標値
-        $past_target_abs = max($target_alert_abs - 4, (int)ceil($past_periods * 0.23));
-        $past_target_abs += min($past_target_abs, $absence_limit - 8);
-
-        foreach ($days as $day_idx => $day) {
+        // 日付ループで全コマを登録
+        foreach ($days as $day) {
             $date         = $day['calendar_date'];
-            $start_period = (int)$day['start_period'];
-            $end_period   = (int)$day['end_period'];
+            $start_period = $day['start_period'];
+            $end_period   = $day['end_period'];
+            $is_past      = ($date <= $today_str);
 
-            // この日が交通渋滞日なら、クラスからランダムに2～4名を1限遅刻対象に選出
+            // 交通渋滞日なら皆勤生徒以外から2～3名を1限遅刻に選出
             $jam_late_students = [];
-            if (isset($traffic_jam_dates[$date])) {
-                $pick_count = min(mt_rand(2, 4), count($all_student_ids));
-                $picked_key = (array)array_rand($all_student_ids, $pick_count);
+            if (isset($traffic_jam_dates[$date]) && !empty($non_perfect_ids)) {
+                $pick_count = min(mt_rand(2, 3), count($non_perfect_ids));
+                $picked_key = (array)array_rand($non_perfect_ids, $pick_count);
                 foreach ($picked_key as $k) {
-                    $jam_late_students[] = (int)$all_student_ids[$k];
+                    $jam_late_students[] = $non_perfect_ids[$k];
                 }
             }
 
-            foreach ($students as $s_idx => $student) {
-                $student_id = (int)$student['student_id'];
+            foreach ($students as $student) {
+                $st_id = (int)$student['student_id'];
+                $plan  = &$student_plans[$st_id];
+                $role  = $plan['role'];
 
-                // 初期化：その日の連続ブロック範囲
-                $absent_start  = null;
-                $absent_end    = null;
+                // 公欠判定（一般生徒のみ低確率で発生）
                 $excused_start = null;
                 $excused_end   = null;
-                $is_late_1st   = false;
+                $has_day_abs   = !empty($plan['absent_map'][$date]);
 
-                // 公欠ブロック判定
-                if ($s_idx !== 0) {
-                    $excused_permil = ($grade === 2 || $s_idx === 2) ? 15 : 0;
-
-                    if (mt_rand(1, 1000) <= $excused_permil) {
-                        $ex_pat = mt_rand(1, 4);
-                        if ($ex_pat === 1) {
-                            // 午前公欠
-                            $excused_start = $start_period;
-                            $excused_end   = min($start_period, $end_period);
-                        } elseif ($ex_pat === 2) {
-                            // 午後公欠
-                            $excused_start = min(5, $end_period);
-                            $excused_end   = $end_period;
-                        } elseif ($ex_pat === 3) {
-                            // 午後の一部公欠
-                            $excused_start = min(5, $end_period);
-                            $excused_end   = min(6, $end_period);
-                        } else {
-                            // 終日公欠
-                            $excused_start = $start_period;
-                            $excused_end   = $end_period;
-                        }
+                if ($role === 'normal' && !$has_day_abs && mt_rand(1, 1000) <= 18) {
+                    $ex_pat = mt_rand(1, 3);
+                    if ($ex_pat === 1) {
+                        $excused_start = $start_period;
+                        $excused_end   = min($start_period + 3, $end_period);
+                    } elseif ($ex_pat === 2) {
+                        $excused_start = min(5, $end_period);
+                        $excused_end   = $end_period;
+                    } else {
+                        $excused_start = $start_period;
+                        $excused_end   = $end_period;
                     }
                 }
 
-                // 欠席ブロック判定
-                if ($s_idx === 0) {
-                    // 【危険信号アラート生徒】目標欠席時間に達するまで計画的に欠席を発生させる
-                    $current_goal = ($date <= $today_str) ? $past_target_abs : $target_alert_abs;
-                    $remain_need  = $current_goal - $alert_absent_used;
+                // 1限遅刻判定（皆勤生徒は絶対に遅刻しない）
+                $is_late_1st    = false;
+                $is_1st_blocked = ($excused_start !== null && $excused_start <= $start_period)
+                               || isset($plan['absent_map'][$date][$start_period]);
 
-                    if ($remain_need > 0 && $day_idx % 3 !== 0) {
-                        $ab_pat = mt_rand(1, 10);
-                        if ($ab_pat <= 6 && $remain_need >= ($end_period - $start_period + 1)) {
-                            // 終日欠席
-                            $absent_start = $start_period;
-                            $absent_end   = $end_period;
-                        } elseif ($ab_pat <= 9 && $remain_need >= 3) {
-                            // 午後欠席・早退
-                            $absent_start = min(5, $end_period);
-                            $absent_end   = $end_period;
-                        } else {
-                            // 午後一部欠席
-                            $absent_start = $start_period;
-                            $absent_end   = min($start_period + min(1, $remain_need - 1), $end_period);
-                        }
-                        $alert_absent_used += ($absent_end - $absent_start + 1);
-                    }
-                } elseif ($excused_start === null) {
-                    // 一般生徒・遅刻常習犯の欠席判定
-
-                    $absent_permil = ($s_idx === 1) ? 40 : 15;
-
-                    if (mt_rand(1, 1000) <= $absent_permil) {
-                        $ab_pat = mt_rand(1, 10);
-                        if ($ab_pat <= 5) {
-                            // 終日欠席
-                            $absent_start = $start_period;
-                            $absent_end   = $end_period;
-                        } elseif ($ab_pat <= 8) {
-                            // 午後欠席・早退
-                            $absent_start = min(5, $end_period);
-                            $absent_end   = $end_period;
-                        } else {
-                            // 午前一部欠席
-                            $absent_start = $start_period;
-                            $absent_end   = min($start_period + 1, $end_period);
-                        }
-                    }
-                }
-
-                // 一限目の遅刻判定
-                $is_1st_blocked = ($excused_start !== null && $excused_start <= $start_period) || ($absent_start !== null && $absent_start <= $start_period);
-
-                if (!$is_1st_blocked) {
-                    if ($s_idx === 1 && mt_rand(1, 100) <= 65) {
-                        // 常習遅刻生徒：登校日の65%で1限遅刻
+                if ($role !== 'perfect' && !$is_1st_blocked) {
+                    if ($plan['is_late_habit'] && mt_rand(1, 100) <= 45) {
                         $is_late_1st = true;
-                    } elseif (in_array($student_id, $jam_late_students, true)) {
+                    } elseif (in_array($st_id, $jam_late_students, true)) {
+                        $is_late_1st = true;
+                    } elseif ($role === 'normal' && mt_rand(1, 100) <= 4) {
                         $is_late_1st = true;
                     }
                 }
 
-                // コマごとのデータ生成
                 for ($p = $start_period; $p <= $end_period; $p++) {
-                    // 曜日と時限から科目・単葉教員を分散して割り当て
                     $sub_idx = ($p + (int)date('N', strtotime($date))) % count($subject_ids);
                     $tch_idx = ($p + (int)date('w', strtotime($date))) % count($teacher_ids);
 
                     if ($excused_start !== null && $p >= $excused_start && $p <= $excused_end) {
                         $status = $STATUS_EXCUSED;
-                    } elseif ($absent_start !== null && $p >= $absent_start && $p <= $absent_end) {
+                    } elseif (isset($plan['absent_map'][$date][$p])) {
                         $status = $STATUS_ABSENT;
+                        $plan['total_abs_cnt']++;
+                        if ($is_past) {
+                            $plan['past_abs_cnt']++;
+                        }
                     } elseif ($p === $start_period && $is_late_1st) {
                         $status = $STATUS_LATE;
                     } else {
                         $status = $STATUS_PRESENT;
                     }
 
-                    $insert_stmt -> execute([
-                        ':student_id'             => $student_id,
-                        ':attendance_date'        => $date,
-                        ':period'                 => $p,
-                        ':subject_id'             => $subject_ids[$sub_idx],
-                        ':teacher_id'             => $teacher_ids[$tch_idx],
-                        ':status_id'              => $status,
+                    $insert_stmt->execute([
+                        ':student_id'      => $st_id,
+                        ':attendance_date' => $date,
+                        ':period'          => $p,
+                        ':subject_id'      => $subject_ids[$sub_idx],
+                        ':teacher_id'      => $teacher_ids[$tch_idx],
+                        ':status_id'       => $status,
                     ]);
                     $total_records++;
                 }
+                unset($plan);
             }
         }
 
-
-        echo " → {$grade}年生 アラート対象生徒（{$students[0]['student_name']}）の累計欠席: {$alert_absent_used}時間 / 上限 {$absence_limit}時間（残猶予: " . max(0, $absence_limit - $alert_absent_used) . "時間）<br>";
+        // 生成結果サマリーを表示
+        echo "<h4>【{$grade}年生 生成結果（欠席上限: {$absence_limit}時間）】</h4><ul>";
+        foreach ($students as $student) {
+            $st_id   = (int)$student['student_id'];
+            $p_info  = $student_plans[$st_id];
+            $rem_now = max(0, $absence_limit - $p_info['past_abs_cnt']);
+            $rem_end = max(0, $absence_limit - $p_info['total_abs_cnt']);
+            echo "<li><strong>{$student['student_name']}</strong> [{$p_info['role_label']}] ： "
+               . "今日時点 欠席 {$p_info['past_abs_cnt']}h（残猶予 <strong>{$rem_now}h</strong>） ／ "
+               . "12/22時点 欠席 {$p_info['total_abs_cnt']}h（残猶予 <strong>{$rem_end}h</strong>）</li>";
+        }
+        echo "</ul>";
     };
 
-    echo "・1年生データ投入中(2026/04/01 ～ 2026/12/22) ... <br>";
     $insert_for_grade($students_grade1, $days_grade1, 1);
-
-    echo "・2年生データ投入中(2025/04/01 ～ 2026/12/22) ... <br>";
     $insert_for_grade($students_grade2, $days_grade2, 2);
 
     $pdo->commit();
-    echo "<p style='color: green, font-weight: bold;'>出欠データの登録完了 （合計: {$total_records} 件）</p>";
-
+    echo "<p style='color: green; font-weight: bold;'>出欠データの登録完了 （合計: {$total_records} 件）</p>";
 } catch (Exception $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
