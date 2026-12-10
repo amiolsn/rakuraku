@@ -82,6 +82,18 @@ require_once 'functions.php';
                 </svg>
                 <span>年度更新</span>
             </a>
+
+            <!-- 半年課程修了処理 -->
+            <a href="half_year_graduation.php" class="admin-menu-item">
+                <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 3h8l4 4v14H4V3z" />
+                    <path d="M8 12h8M8 16h5" />
+                    <path d="m9 8 2 2 4-4" />
+                </svg>
+                <span>半年課程修了処理</span>
+            </a>
         </div>
     </div>
     <script src="js/common.js" defer></script>
