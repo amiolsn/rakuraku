@@ -5,10 +5,10 @@
  * 出欠テストデータ生成スクリプト
  *
  * 【生成パターン（各学年）】
- * ・絶望的に手遅れな生徒：1名（欠席上限を大幅超過・残猶予 0h）
- * ・あと少しでアウト生徒：1～2名（残猶予 7h～19h の警告ライン）
+ * ・上限超過（手遅れ）：1名（出席率 70%前後・赤色警告・残猶予 0h）
+ * ・ギリギリ注意ライン：1～2名（出席率 81%～84%台）
  * ・無遅刻無欠席（皆勤）：1名（出席率 100.0%）
- * ・一般生徒：その他全員（全体にそこそこ欠席・遅刻・公欠あり）
+ * ・一般生徒：その他全員（出席率 91%～97%前後）
  */
 require_once __DIR__ . '/../db.php';
 require_once __DIR__ . '/../functions.php';
@@ -239,50 +239,55 @@ try {
 
         $past_periods   = $calc_periods($past_days);
         $future_periods = $calc_periods($future_days);
+        $all_periods    = $past_periods + $future_periods;
 
         // 各生徒の役割・目標欠席時間・欠席スケジュールマップを事前構築
-        $student_plans     = [];
-        $non_perfect_ids   = []; // 皆勤以外の生徒IDリスト（渋滞遅刻対象用）
+        $student_plans   = [];
+        $non_perfect_ids = []; // 皆勤以外の生徒IDリスト（渋滞遅刻対象用）
 
         foreach ($students as $s_idx => $student) {
             $st_id = (int)$student['student_id'];
 
             // 役割の割り当て
             if ($s_idx === 0) {
+                // 【1】絶望的に手遅れ（欠席上限超過＆出席率80%未満）
                 $role       = 'hopeless';
-                $role_label = '絶望的（上限超過・手遅れ）';
-                $past_abs   = $absence_limit + mt_rand(45, 65);
+                $role_label = '上限超過（手遅れ・赤警告）';
+                $past_abs   = $absence_limit + mt_rand(25, 45);
                 $future_abs = min($future_periods, mt_rand(7, 14));
             } elseif ($s_idx === 1 && $st_count >= 3) {
+                // 【2】ギリギリ注意ライン①（出席率 81.8%前後）
                 $role       = 'borderline_1';
-                $role_label = 'あと少しでアウト①（超ギリギリ）';
-                // 今日時点で残猶予 14h → 12/22時点で残猶予 7h
-                $past_abs   = max(1, $absence_limit - 14);
-                $future_abs = min($future_periods, 7);
+                $role_label = '注意ライン①（出席率 81〜82%台）';
+                $past_abs   = (int)round($past_periods * 0.182);
+                $future_abs = (int)round($future_periods * 0.182);
+                if ($past_abs + $future_abs >= $absence_limit) {
+                    $past_abs   = max(1, $absence_limit - 18);
+                    $future_abs = 6;
+                }
             } elseif ($s_idx === 2 && $st_count >= 5) {
+                // 【3】ギリギリ注意ライン②（出席率 84.2%前後）
                 $role       = 'borderline_2';
-                $role_label = 'あと少しでアウト②（警告ライン）';
-                // 今日時点で残猶予 19h → 12/22時点で残猶予 14h
-                $past_abs   = max(1, $absence_limit - 19);
-                $future_abs = min($future_periods, 5);
+                $role_label = '注意ライン②（出席率 83〜84%台）';
+                $past_abs   = (int)round($past_periods * 0.158);
+                $future_abs = (int)round($future_periods * 0.158);
+                if ($past_abs + $future_abs >= $absence_limit) {
+                    $past_abs   = max(1, $absence_limit - 25);
+                    $future_abs = 6;
+                }
             } elseif ($s_idx === $st_count - 1 && $st_count >= 2) {
+                // 【4】無遅刻・無欠席（皆勤）
                 $role       = 'perfect';
                 $role_label = '無遅刻・無欠席（皆勤）';
                 $past_abs   = 0;
                 $future_abs = 0;
             } else {
-                $role       = 'normal';
-                $role_label = '一般（そこそこ欠席あり）';
-                // 全体の 4% ～ 11% 程度の欠席（月1～2回ペース）
-                $rate_permil = mt_rand(40, 110);
+                // 【5】一般生徒（出席率 91%～97%前後）
+                $role        = 'normal';
+                $role_label  = '一般（そこそこ欠席あり）';
+                $rate_permil = mt_rand(30, 85); // 欠席率 3.0% ～ 8.5%
                 $past_abs    = (int)round($past_periods * ($rate_permil / 1000));
                 $future_abs  = (int)round($future_periods * ($rate_permil / 1000));
-                // 安全のため上限の65%以内に収める
-                $max_normal  = (int)floor($absence_limit * 0.65);
-                if ($past_abs + $future_abs > $max_normal) {
-                    $past_abs   = (int)floor($max_normal * 0.9);
-                    $future_abs = $max_normal - $past_abs;
-                }
             }
 
             if ($role !== 'perfect') {
@@ -392,16 +397,19 @@ try {
             }
         }
 
-        // 生成結果サマリーを表示
+        // 生成結果サマリー（出席率・欠席時間・残猶予）を表示
         echo "<h4>【{$grade}年生 生成結果（欠席上限: {$absence_limit}時間）】</h4><ul>";
         foreach ($students as $student) {
-            $st_id   = (int)$student['student_id'];
-            $p_info  = $student_plans[$st_id];
-            $rem_now = max(0, $absence_limit - $p_info['past_abs_cnt']);
-            $rem_end = max(0, $absence_limit - $p_info['total_abs_cnt']);
+            $st_id    = (int)$student['student_id'];
+            $p_info   = $student_plans[$st_id];
+            $rate_now = $past_periods > 0 ? round((($past_periods - $p_info['past_abs_cnt']) / $past_periods) * 100, 1) : 100.0;
+            $rate_end = $all_periods > 0 ? round((($all_periods - $p_info['total_abs_cnt']) / $all_periods) * 100, 1) : 100.0;
+            $rem_now  = max(0, $absence_limit - $p_info['past_abs_cnt']);
+            $rem_end  = max(0, $absence_limit - $p_info['total_abs_cnt']);
+
             echo "<li><strong>{$student['student_name']}</strong> [{$p_info['role_label']}] ： "
-               . "今日時点 欠席 {$p_info['past_abs_cnt']}h（残猶予 <strong>{$rem_now}h</strong>） ／ "
-               . "12/22時点 欠席 {$p_info['total_abs_cnt']}h（残猶予 <strong>{$rem_end}h</strong>）</li>";
+               . "今日時点 出席率 <strong>{$rate_now}%</strong>（欠席 {$p_info['past_abs_cnt']}h / 残猶予 {$rem_now}h） ／ "
+               . "12/22時点 出席率 <strong>{$rate_end}%</strong>（欠席 {$p_info['total_abs_cnt']}h / 残猶予 {$rem_end}h）</li>";
         }
         echo "</ul>";
     };
