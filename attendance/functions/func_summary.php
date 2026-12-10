@@ -765,3 +765,171 @@ function getStudentTotalSummary(PDO $pdo, int $student_id, ?int $view_grade = nu
 
     return null;
 }
+/**
+ * 生徒1名分の月間出欠データを取得する（週別・時限別一覧 + 月間・年度累計サマリー）
+ *
+ * @param PDO %pdo
+ * @param  int        $student_id
+ * @param  string     $target_month 対象年月
+ * @return array|null
+ */
+function getStudentMonthlySummary(PDO $pdo, int $student_id, string $target_month): ?array
+{
+    $stmt = $pdo -> prepare("
+        SELECT s.student_id, s.student_name, s.department_id, s.grade, d.department_name,
+        FROM students s
+        LEFT JOIN department d ON s.department_id = d.department_id
+        WHERE s.student_id = :student_id
+    ");
+    $stmt -> execute([':student_id' => $student_id]);
+    $student = $stmt -> fetchAll(PDO::FETCH_ASSOC);
+
+    if (!$student) {
+        return null;
+    }
+
+    $dept_id = (int)$student['department_id'];
+    $grade   = (int)$student['grade'];
+
+    // クラス全体の月間集計ロジックを再利用してサマリー数値を取得
+    $class_monthly   = getMonthlyAttendanceSummary($pdo, $dept_id, $grade, $target_month);
+    $student_summary = null;
+    foreach ($class_monthly['students'] as $st_row) {
+        if ((int)$st_row['student_id'] === $student_id) {
+            $student_summary = $st_row;
+            break;
+        }
+    }
+
+    // 対象月を含むすべての週（月～金）を算出
+    $first_day   = "{$target_month}-01";
+    $last_day    = date('Y-m-t', strtotime($first_day));
+    $first_ts    = strtotime($first_day);
+    $last_day_ts = strtotime($last_day);
+    $first_w     = (int)date('w', $first_ts);
+
+    if ($first_ts === 0) {
+        $start_monday_ts = strtotime('+1 day', $first_ts);
+    } elseif ($first_ts === 6) {
+        $start_monday_ts = strtotime('+2 days', $first_ts);
+    } else {
+        $diff            = $first_w - 1;
+        $start_monday_ts = strtotime("-{$diff} days", $first_ts);
+    }
+
+    $week_names     = ['月', '火', '水', '木', '金'];
+    $raw_weeks      = [];
+    $curr_monday_ts = $start_monday_ts;
+
+    while ($curr_monday_ts <= $last_day_ts) {
+        $week_days = [];
+        for ($i = 0; $i < 5; $i++) {
+            $d_ts        = strtotime("+{$i} days", $curr_monday_ts);
+            $d_str       = date('Y-m-d', $d_ts);
+            $week_days[] = [
+                'date'           => $d_str,
+                'month'          => (int)date('n', $d_ts),
+                'day'            => (int)date('j', $d_ts),
+                'week_day'       => $week_names[$i],
+                'is_other_month' => (substr($d_ts, 0, 7) !== $target_month),
+            ];
+        }
+        $raw_weeks[]    = $week_days;
+        $curr_monday_ts = strtotime('+7 days', $curr_monday_ts);
+    }
+
+    $range_start = $raw_weeks[0][0]['date'];
+    $last_week   = $raw_weeks[count($raw_weeks) - 1];
+    $range_end   = $last_week[4]['date'];
+
+    // 表示範囲（最初の月曜日～最後の金曜日）のカレンダーを取得
+    $cal_stmt = $pdo -> prepare("
+        SELECT calendar_date, department_id, is_holiday, start_period, end_period, description
+        FROM school_calendar
+        WHERE calendar_date BETWEEN :start_date AND :end_date
+        AND department_id IN (:dept_id, 0)
+        ORDER BY calendar_date ASC, department_id ASC
+    ");
+    $cal_stmt -> execute([
+        ':start_date' => $range_start,
+        ':end_date'   => $range_end,
+        ':dept_id'    => $dept_id,
+    ]);
+    $merged_cal = [];
+    foreach ($cal_stmt -> fetchAll(PDO::FETCH_ASSOC) as $c) {
+        $merged_cal[$c['calendar_date']] = $c;
+    }
+
+    // 対象生徒の出欠レコードを取得
+    $att_stmt = $pdo -> prepare("
+        SELECT attendance_date, period, attendance_status_id
+        FROM attendance
+        WHERE student_id = :student_id
+        AND attendance_date BETWEEN :start_date AND :end_date
+    ");
+    $att_stmt -> execute([
+        ':student_id' => $student_id,
+        ':start_date' => $range_start,
+        ':end_date'   => $range_end,
+    ]);
+    $att_map = [];
+    foreach ($att_stmt -> fetchAll(PDO::FETCH_ASSOC) as $a) {
+        $att_map[$a['attendance_date']][$a['period']] = (int)$a['attendance_status_id'];
+    }
+
+    // 週ごとのデータの組み立て
+    $max_period = 7;
+    $weeks      = [];
+
+    foreach ($raw_weeks as $w_days) {
+        $formatted_days = [];
+        foreach ($w_days as $day) {
+            $d_str  = $day['date'];
+            $is_out = $day['is_other_month'];
+            $cal    = $merged_cal[$d_str] ?? null;
+
+            $is_holiday = $cal ? ((int)$cal['is_holiday'] === 1) : false;
+            $start_p    = $cal ? (int)$cal['start_period'] : 1;
+            $end_p      = $cal ? (int)$cal['end_period'] : 7;
+            $desc       = $cal['description'] ?? '';
+
+            if (!$is_out && !$is_holiday && $end_p > $max_period) {
+                $max_period = $end_p;
+            }
+
+            $periods = [];
+            if (!$is_out && !$is_holiday && $start_p > 0 && $end_p >= $start_p) {
+                for ($p = $start_p; $p <= $end_p; $p++) {
+                    $periods[$p] = $att_stmt[$d_str][$p] ?? null;
+                }
+            }
+
+            $formatted_days[] = [
+                'date'           => $d_str,
+                'month'          => $day['month'],
+                'day'            => $day['day'],
+                'week_day'       => $day['week_day'],
+                'is_other_month' => $is_out,
+                'is_holiday'     => $is_holiday,
+                'start_period'   => $start_p,
+                'end_period'     => $end_p,
+                'description'    => $desc,
+                'periods'        => $periods,
+            ];
+        }
+        $weeks[] = $formatted_days;
+    }
+
+    return [
+        'student'                  => $student,
+        'department_id'            => $dept_id,
+        'grade'                    => $grade,
+        'summary'                  => $student_summary,
+        'month_total_periods'      => $class_monthly['month_total_periods'] ,
+        'cumulative_total_periods' => $class_monthly['cumulative_total_periods'],
+        'target_grade'             => $class_monthly['target_grade'],
+        'absence_limit'            => $class_monthly['absence_limit'],
+        'week'                     => $weeks,
+        'max_period'               => $max_period,
+    ];
+}
