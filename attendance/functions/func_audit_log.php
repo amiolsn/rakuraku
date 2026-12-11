@@ -14,6 +14,9 @@ function getAuditLogs(
     $actionType = $_GET['action_type'] ?? '';
     $startDate = $_GET['start_date'] ?? '';
     $endDate = $_GET['end_date'] ?? '';
+    $target = $_GET['target'] ?? '';
+    $operation = $_GET['operation'] ?? '';
+    $ipAddress = $_GET['ip_address'] ?? '';
 
     //SQL文の組み立て
     $where = [];
@@ -41,6 +44,18 @@ function getAuditLogs(
     if ($endDate !== '') {
         $where[] = '`timestamp` <= :end_date';
         $params[':end_date'] = str_replace('T', ' ', $endDate) . ':59';
+    }
+
+    // 操作内容
+    if ($operation !== '') {
+        $where[] = 'audit_logs.query_text LIKE :operation';
+        $params[':operation'] = '%' . $operation . '%';
+    }
+
+    // IPアドレス
+    if ($ipAddress !== '') {
+        $where[] = 'audit_logs.ip_address LIKE :ip_address';
+        $params[':ip_address'] = '%' . $ipAddress . '%';
     }
 
 
@@ -75,6 +90,19 @@ function getAuditLogs(
         );
     }
     unset($log);
+
+    //操作対象で検索
+    if ($target !== '') {
+        $audit_log = array_filter(
+            $audit_log,
+            function ($log) use ($target) {
+                return mb_stripos(
+                    $log['operation_target'],
+                    $target
+                ) !== false;
+            }
+        );
+    }
 
     return $audit_log;
 }

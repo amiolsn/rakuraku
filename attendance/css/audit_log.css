@@ -10,7 +10,7 @@
 /* 検索エリア */
 .audit-log-search {
     width: 75%;
-    max-width: 950px;
+    max-width: 1500px;
     margin: 15px auto 12px;
     padding: 10px 18px;
     box-sizing: border-box;
@@ -64,9 +64,8 @@
 /* 検索ボタン */
 .audit-log-search .search-actions {
     display: flex;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 8px;
-    margin-top: 8px;
 }
 
 /* 日時選択欄 */

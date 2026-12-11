@@ -79,7 +79,8 @@
 
 /* テキスト入力欄・プルダウン */
 .add-table input[type="text"],
-.add-table select {
+.add-table select,
+.add-table input[type="number"] {
     width: 100%;
     min-width: 80px;
     padding: 9px 10px;

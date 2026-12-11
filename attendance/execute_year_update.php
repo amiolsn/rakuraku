@@ -323,7 +323,7 @@ try {
 
 <head>
     <meta charset="UTF-8">
-    <title>年度更新結果 - らくらく出席簿</title>
+    <title>らくらく出席簿 - 年度更新処理結果</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 

@@ -89,7 +89,6 @@ function getFieldLabel(string $field): string
         'to_fiscal_year'   => '更新後年度',
         'promotion_count'  => '進級人数',
         'graduation_count' => '卒業・退校人数',
-        'target_date'       => '対象日',
         'target_dept'       => '対象学科ID',
         'is_holiday'        => '休校設定',
         'start_period'      => '開始時限',
@@ -99,13 +98,13 @@ function getFieldLabel(string $field): string
         'description'       => '設定理由',
         'start_date'        => '開始日',
         'end_date'          => '終了日',
-        'record_count'      => '処理件数',
         'subject_count' => '登録件数',
-        'student_count' => '登録人数',
         'student_count' => '登録人数',
         'department_ids' => '登録対象学科ID',
         'department_count' => '登録学科数',
         'requirement_count' => '登録修了要件数',
+        'course_code' => 'コースコード',
+        'target_student_ids' => '対象生徒ID一覧',
     ];
     return $labels[$field] ?? $field;
 }

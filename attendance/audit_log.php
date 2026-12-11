@@ -45,7 +45,7 @@ $audit_log = getAuditLogs($pdo);
             <table class="management-table search-table" id="audit-log-table">
                 <tbody>
                     <tr>
-                        <th>操作ユーザー</th>
+                        <th>実行者</th>
                         <td>
                             <input
                                 type="text"
@@ -53,6 +53,26 @@ $audit_log = getAuditLogs($pdo);
                                 placeholder="ユーザー名・ユーザーID"
                                 value="<?= htmlspecialchars($_GET['user'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         </td>
+
+
+                        <th>操作対象</th>
+                        <td>
+                            <input
+                                type="text"
+                                name="target"
+                                placeholder="操作対象を入力"
+                                value="<?= htmlspecialchars($_GET['target'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                        </td>
+
+                        <th>操作内容</th>
+                        <td>
+                            <input
+                                type="text"
+                                name="operation"
+                                placeholder="操作内容を入力"
+                                value="<?= htmlspecialchars($_GET['operation'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                        </td>
+
 
                         <th>操作種別</th>
                         <td>
@@ -88,14 +108,36 @@ $audit_log = getAuditLogs($pdo);
                                 class="audit-date-input"
                                 value="<?= htmlspecialchars($_GET['end_date'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                         </td>
+
+                        <th>IPアドレス</th>
+                        <td>
+                            <input
+                                type="text"
+                                name="ip_address"
+                                placeholder="IPアドレスを入力"
+                                value="<?= htmlspecialchars($_GET['ip_address'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                        </td>
+
+                        <!-- 移動したいけどCSSが崩れる -->
+                        <!-- 検索ボタン -->
+                        <th></th>
+                        <td>
+                            <div class="table-actions search-actions">
+                                <button type="submit">検索</button>
+                                <button type="button" id="clear-btn" class="clear-btn">
+                                    クリア
+                                </button>
+                            </div>
+                        </td>
+
                     </tr>
                 </tbody>
             </table>
 
-            <div class="table-actions search-actions" id="serch-btn">
+            <!-- <div class="table-actions search-actions" id="serch-btn">
                 <button type="submit">検索</button>
                 <button type="button" id="clear-btn" class="clear-btn">クリア</button>
-            </div>
+            </div> -->
         </form>
     </div>
 
