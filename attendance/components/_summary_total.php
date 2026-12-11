@@ -107,7 +107,7 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
 
                         // 残猶予時間の3段階判定
                         $remain_cls = '';
-                        if ($st['tremaining_absent_h'] <= 20) {
+                        if ($st['remaining_absent_h'] <= 20) {
                             $remain_cls = 'level-danger';
                         } elseif ($st['remaining_absent_h'] <= 70) {
                             $remain_cls = 'level-warning';
@@ -149,11 +149,11 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
                                 <?php else: ?>
                                     <?php
                                 $m_rate_cls = '';
-                                    if ($st['rate'] <= 80.0) {
+                                    if ($mb['rate'] <= 80.0) {
                                         $m_rate_cls = 'level-danger';
-                                    } elseif ($st['rate'] <= 85.0) {
+                                    } elseif ($mb['rate'] <= 85.0) {
                                         $m_rate_cls = 'level-warning';
-                                    } elseif ($st['rate'] < 90.0) {
+                                    } elseif ($mb['rate'] < 90.0) {
                                         $m_rate_cls = 'level-caution';
                                     }
                                     ?>
