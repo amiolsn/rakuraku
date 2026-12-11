@@ -15,8 +15,26 @@ $total_elapsed_periods   = $student_detail['total_elapsed_periods'] ?? 0;
 $total_scheduled_periods = $student_detail['total_scheduled_periods'] ?? 0;
 $has_prev_year           = ($view_grade >= 2);
 
-$is_low_rate      = ($total_elapsed_periods > 0 && $st['total_rate'] < 80.0);
-$is_danger_remain = ($st['remaining_absent_h'] <= 20);
+// 全体の通算出席率・残猶予の3段階判定
+$total_rate_cls = '';
+if ($total_elapsed_periods > 0) {
+    if ($st['total_rate'] <= 80.0) {
+        $total_rate_cls = 'level-danger';
+    } elseif ($st['total_rate'] <= 85.0) {
+        $total_rate_cls = 'level-warning';
+    } elseif ($st['total_rate'] < 90.0) {
+        $total_rate_cls = 'level-caution';
+    }
+}
+
+$total_remain_cls = '';
+if ($st['remaining_absent_h'] <= 20) {
+    $total_remain_cls = 'level-danger';
+} elseif ($st['remaining_absent_h'] <= 70) {
+    $total_remain_cls = 'level-warning';
+} elseif ($st['remaining_absent_h'] <= 140) {
+    $total_remain_cls = 'level-caution';
+}
 ?>
 
 <div class="student-detail-card" style="max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 24px;">
@@ -59,10 +77,10 @@ $is_danger_remain = ($st['remaining_absent_h'] <= 20);
                         <span style="white-space: nowrap;"><strong><?= number_format($total_elapsed_periods)?></strong> 時間</span>
                         <span style="font-size: 0.85rem; color: #64748b; white-space: nowrap;">(全<?= number_format($total_scheduled_periods) ?>h)</span>
                     </td>
-                    <td class="text-center rate-cell <?= $is_low_rate ? 'alert-rate' : '' ?>" style="white-space: nowrap;">
+                    <td class="text-center rate-cell <?= $total_rate_cls ?>" style="white-space: nowrap;">
                         <strong><?= number_format($st['total_rate'], 1) ?>%</strong>
                     </td>
-                    <td class="text-center remain-cell <?= $is_danger_remain ? 'alert-remain' : '' ?>" style="white-space: nowrap;">
+                    <td class="text-center remain-cell <?= $total_remain_cls ?>" style="white-space: nowrap;">
                         <strong><?= number_format($st['remaining_absent_h']) ?></strong> 時間
                     </td>
                 </tr>
@@ -88,26 +106,71 @@ $is_danger_remain = ($st['remaining_absent_h'] <= 20);
             </thead>
             <tbody>
                 <?php if ($has_prev_year): ?>
+                    <?php
+                        $prev_rate_cls = '';
+                    if ($st['prev_scheduled_periods'] > 0) {
+                        if ($st['prev_rate'] <= 80.0) {
+                            $prev_rate_cls = 'level-danger';
+                        } elseif ($st['prev_rate'] <= 85.0) {
+                            $prev_rate_cls = 'level-warning';
+                        } elseif ($st['prev_rate'] < 90.0) {
+                            $prev_rate_cls = 'level-caution';
+                        }
+                    }
+
+$prev_remain_cls = '';
+if ($st['prev_remaining_absent_h'] <= 20) {
+    $prev_remain_cls = 'level-danger';
+} elseif ($st['prev_remaining_absent_h'] <= 70) {
+    $prev_remain_cls = 'level-warning';
+} elseif ($st['prev_remaining_absent_h'] <= 140) {
+    $prev_remain_cls = 'level-caution';
+}
+?>
                     <tr style="background-color: #f1f5f9; font-weight: bold;">
                         <td class="text-center" style="white-space: nowrap;">1年生(前年累計)</td>
                         <td class="text-center"><?= number_format($st['prev_scheduled_h']) ?></td>
                         <td class="text-center"><?= number_format($st['prev_present_h']) ?></td>
                         <td class="text-center <?= $st['prev_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['prev_absent_h']) ?></td>
-                        <td class="text-center"><?= number_format($st['prev_rate'], 1) ?>%</td>
-                        <td class="text-center <?= $st['prev_remaining_absent_h'] <= 20 ? 'text-absent' : '' ?>">
+                        <td class="text-center <?= $prev_rate_cls ?>"><?= number_format($st['prev_rate'], 1) ?>%</td>
+                        <td class="text-center <?= $prev_remain_cls ?>">
                             <?= number_format($st['prev_remaining_absent_h']) ?>
                         </td>
                     </tr>
                 <?php endif; ?>
 
                 <?php foreach ($st['monthly_breakdown'] as $mb): ?>
+                    <?php
+    $mb_rate_cls = '';
+                    if ($mb['elapsed_h'] > 0) {
+                        if ($mb['rate'] <= 80.0) {
+                            $mb_rate_cls = 'level-danger';
+                        } elseif ($mb['rate'] <= 85.0) {
+                            $mb_rate_cls = 'level-warning';
+                        } elseif ($mb['rate'] < 90.0) {
+                            $mb_rate_cls = 'level-caution';
+                        }
+                    }
+
+                    $mb_remain_cls = '';
+                    if ($mb['elapsed_h']) {
+                        if ($mb['remaining_absent_h'] <= 20) {
+                            $mb_remain_cls = 'level-danger';
+                        } elseif ($mb['remaining_absent_h'] <= 70) {
+                            $mb_remain_cls = 'level-warning';
+                        } elseif ($mb['remaining_absent_h'] <= 140) {
+                            $mb_remain_cls = 'level-caution';
+                        }
+                    }
+
+                    ?>
                     <tr>
                         <td class="text-center"><?= htmlspecialchars($mb['label'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="text-center"><?= $mb['scheduled_h'] ?></td>
                         <td class="text-center"><?= $mb['present_h'] ?></td>
                         <td class="text-center <?= $mb['absent_h'] > 0 ? 'text-absent' : '' ?>"><?= $mb['absent_h'] ?></td>
-                        <td class="text-center"><?= number_format($mb['rate'], 1) ?>%</td>
-                        <td class="text-center <?= $mb['remaining_absent_h'] <= 20 ? 'text-absent' : '' ?>">
+                        <td class="text-center <?= $mb_rate_cls ?>"><?= number_format($mb['rate'], 1) ?>%</td>
+                        <td class="text-center <?= $mb_remain_cls ?>">
                             <strong><?= $mb['remaining_absent_h'] ?></strong>
                         </td>
                     </tr>

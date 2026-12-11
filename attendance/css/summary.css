@@ -340,6 +340,28 @@
   font-weight: bold;
 }
 
+/* 出席率・残時間の3段階アラート表示 */
+/* 注意（黄色：出席率90%未満 / 残猶予140h以下） */
+.level-caution {
+  background-color: #fffbe6 !important;
+  color: #ad6800 !important;
+  font-weight: bold;
+}
+
+/* 警戒（オレンジ：出席率85%以下 / 残猶予70h以下） */
+.level-warning {
+  background-color: #fff2e8 !important;
+  color: #d4380d !important;
+  font-weight: bold;
+}
+
+/* 危険・絶望（濃赤：出席率80%以下 / 残猶予20h以下） */
+.level-danger {
+  background-color: #ffccc7 !important;
+  color: #a8071a !important;
+  font-weight: bold;
+}
+
 /* =========================================
    訓練全期間集計（月別マトリクス一覧）用スタイル
    ========================================= */

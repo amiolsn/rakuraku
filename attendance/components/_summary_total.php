@@ -93,8 +93,27 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
                     <?php $no = 1; ?>
                     <?php foreach ($students as $st): ?>
                         <?php
-                            $is_low_rate  = ($total_elapsed_periods > 0 && $st['total_rate'] < 80.0);
-                        $is_danger_remain = ($st['remaining_absent_h'] <= 20);
+                        // 累計出席率の3段階判定
+                        $total_rate_cls = '';
+                        if ($total_elapsed_periods > 0) {
+                            if ($st['total_rate'] <= 80.0) {
+                                $total_rate_cls = 'level-danger';
+                            } elseif ($st['total_rate'] <= 85.0) {
+                                $total_rate_cls = 'level-warning';
+                            } elseif ($st['total_rate'] < 90.0) {
+                                $total_rate_cls = 'level-caution';
+                            }
+                        }
+
+                        // 残猶予時間の3段階判定
+                        $remain_cls = '';
+                        if ($st['tremaining_absent_h'] <= 20) {
+                            $remain_cls = 'level-danger';
+                        } elseif ($st['remaining_absent_h'] <= 70) {
+                            $remain_cls = 'level-warning';
+                        } elseif ($st['remaining_absent_h'] <= 140) {
+                            $remain_cls = 'level-caution';
+                        }
                         ?>
                         <tr>
                             <!-- 左側固定列：番号・氏名 -->
@@ -103,33 +122,54 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
 
                             <!-- 前年度通算（ある場合） -->
                             <?php if ($has_prev_year): ?>
-                                <?php $is_prev_low = ($st['prev_scheduled_h'] > 0 && $st['prev_rate'] < 80.0); ?>
+                                <?php
+                                $prev_rate_cls = '';
+                                if ($st['prev_scheduled_h'] > 0) {
+                                    if ($st['prev_rate'] <= 80.0) {
+                                        $prev_rate_cls = 'level-danger';
+                                    } elseif ($st['prev_rate'] <= 85.0) {
+                                        $prev_rate_cls = 'level-warning';
+                                    } elseif ($st['prev_rate'] < 90.0) {
+                                        $prev_rate_cls = 'level-caution';
+                                    }
+                                }
+                        ?>
                                 <td class="text-center prev-year-cell"><?= number_format($st['prev_present_h']) ?></td>
                                 <td class="text-center prev-year-cell <?= $st['prev_absent_h'] > 0 ? 'text-absent' : '' ?>"><?= number_format($st['prev_absent_h']) ?></td>
-                                <td class="text-center prev-year-cell border-day-end <?= $is_prev_low ? 'alert-rate' : '' ?>"><?= number_format($st['prev_rate'], 1) ?>%</td>
+                                <td class="text-center prev-year-cell border-day-end <?= $prev_rate_cls ?>"><?= number_format($st['prev_rate'], 1) ?>%</td>
                             <?php endif; ?>
 
                             <!-- 当該年度４月～３月の各月データ -->
                             <?php foreach ($st['monthly_breakdown'] as $mb): ?>
                                 <?php if ($mb['elapsed_h'] === 0): ?>
-                                    <!-- 未実装の未来月はハイフン表示 -->
+                                    <!-- 未実施の未来月はハイフン表示 -->
                                     <td class="text-center text-muted">-</td>
                                     <td class="text-center text-muted">-</td>
                                     <td class="text-center text-muted border-day-end">-</td>
                                 <?php else: ?>
+                                    <?php
+                                $m_rate_cls = '';
+                                    if ($st['rate'] <= 80.0) {
+                                        $m_rate_cls = 'level-danger';
+                                    } elseif ($st['rate'] <= 85.0) {
+                                        $m_rate_cls = 'level-warning';
+                                    } elseif ($st['rate'] < 90.0) {
+                                        $m_rate_cls = 'level-caution';
+                                    }
+                                    ?>
                                     <?php $is_m_low = ($mb['rate'] < 80.0); ?>
                                         <td class="text-center"><?= $mb['present_h'] ?></td>
                                         <td class="text-center <?= $mb['absent_h'] > 0 ? 'text-absent' : '' ?>"><?= $mb['absent_h'] ?></td>
-                                        <td class="text-center border-day-end <?= $is_m_low ? 'alert-rate' : '' ?>"><?= number_format($mb['rate'], 1) ?>%</td>
+                                        <td class="text-center border-day-end <?= $m_rate_cls ?>"><?= number_format($mb['rate'], 1) ?>%</td>
                                 <?php endif; ?>
                             <?php endforeach; ?>
 
                             <!-- 全期間通算 -->
                             <td class="text-center <?= $st['total_absent_h'] > 0 ? 'text-absent' : '' ?>"><strong><?= number_format($st['total_absent_h']) ?></strong></td>
-                            <td class="text-center rate-cell <?= $is_low_rate ? 'alert-rate' : '' ?>">
+                            <td class="text-center rate-cell <?= $total_rate_cls ?>">
                                 <strong><?= number_format($st['total_rate'], 1) ?>%</strong>
                             </td>
-                            <td class="text-center border-day-end remain-cell <?= $is_danger_remain ? 'alert-remain' : '' ?>">
+                            <td class="text-center border-day-end remain-cell <?= $remain_cls ? 'alert-remain' : '' ?>">
                                 <strong><?= number_format($st['remaining_absent_h']) ?></strong>
                             </td>
 

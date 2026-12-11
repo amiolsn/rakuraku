@@ -67,10 +67,39 @@ $absence_limit        = $monthly_summary['absence_limit'] ?? 280;
                     <?php $no = 1; ?>
                     <?php foreach ($students as $st): ?>
                         <?php
-                        // 警告判定：出席率80％未満、残時間20h以下
-                        $is_low_rate_month     = ($month_total_periods > 0 && $st['month_rate'] < 80.0);
-                        $is_low_rate_cumul     = ($cumul_total_periods > 0 && $st['cumulative_rate'] < 80.0);
-                        $is_danger_remain      = ($st['remaining_absent_h'] <= 20);
+                        // 出席率の3段階判定（<=80％:危険, <=85％:警戒, <90%:注意)
+                        $month_rate_cls = '';
+
+                        if ($month_total_periods > 0) {
+                            if ($st['month_rate'] <= 80.0) {
+                                $month_rate_cls = 'level-danger';
+                            } elseif ($st['month_rate'] <= 85.0) {
+                                $month_rate_cls = 'level-warning';
+                            } elseif ($st['month_rate'] < 90.0) {
+                                $month_rate_cls = 'level-caution';
+                            }
+                        }
+
+                        $cumul_rate_cls = '';
+                        if ($cumul_total_periods > 0) {
+                            if ($st['cumulative_rate'] <= 80.0) {
+                                $cumul_rate_cls = 'level-danger';
+                            } elseif ($st['cumulative_rate'] <= 85.0) {
+                                $cumul_rate_cls = 'level-warning';
+                            } elseif ($st['cumulative_rate'] < 90.0) {
+                                $cumul_rate_cls = 'level-caution';
+                            }
+                        }
+
+                        // 残猶予時間の3段階判定(<=20h:危険, <=70h:警戒, <=140h:注意）
+                        $remain_cls = '';
+                        if ($st['remaining_absent_h'] <= 20) {
+                            $remain_cls = 'level-danger';
+                        } elseif ($st['remaining_absent_h'] <= 70) {
+                            $remain_cls = 'level-warning';
+                        } elseif ($st['remaining_absent_h'] <= 140) {
+                            $remain_cls = 'level-caution';
+                        }
                         ?>
                         <tr>
                             <td class="text-center col-num"><?= $no++ ?></td>
@@ -95,7 +124,7 @@ $absence_limit        = $monthly_summary['absence_limit'] ?? 280;
                             <td class="text-center <?= ($st['month_absent_h'] > 0) ? 'text-absent' : '' ?>">
                                 <?= $st['month_absent_h'] ?>
                             </td>
-                            <td class="text-center border-day-end rate-cell<?= $is_low_rate_month ? 'alert-rate' : '' ?>">
+                            <td class="text-center border-day-end rate-cell<?= $month_rate_cls ?>">
                                 <?= number_format($st['month_rate'], 1) ?>%
                             </td>
 
@@ -103,10 +132,10 @@ $absence_limit        = $monthly_summary['absence_limit'] ?? 280;
                             <td class="text-center <?= ($st['cumulative_absent_h'] > 0) ? 'text-absent' : '' ?>">
                                 <?= $st['cumulative_absent_h'] ?>
                             </td>
-                            <td class="text-center rate-cell <?= $is_low_rate_cumul ? 'alert-rate' : '' ?>">
+                            <td class="text-center rate-cell <?= $cumul_rate_cls ?>">
                                 <?= number_format($st['cumulative_rate'], 1) ?>%
                             </td>
-                            <td class="text-center remain-cell <?= $is_danger_remain ? 'alert-remain' : '' ?>">
+                            <td class="text-center remain-cell <?= $remain_cls ?>">
                                 <?= $st['remaining_absent_h'] ?>
                             </td>
                         </tr>

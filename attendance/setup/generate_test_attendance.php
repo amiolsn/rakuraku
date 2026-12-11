@@ -285,7 +285,7 @@ try {
                 // 【5】一般生徒（出席率 91%～97%前後）
                 $role        = 'normal';
                 $role_label  = '一般（そこそこ欠席あり）';
-                $rate_permil = mt_rand(30, 85); // 欠席率 3.0% ～ 8.5%
+                $rate_permil = mt_rand(30, 135); // 欠席率 3.0% ～ 13.5%
                 $past_abs    = (int)round($past_periods * ($rate_permil / 1000));
                 $future_abs  = (int)round($future_periods * ($rate_permil / 1000));
             }

@@ -191,8 +191,36 @@ $month_label   = date('Y年n月', strtotime("{$target_month}-01"));
         </p>
     <?php else: ?>
         <?php
-            $is_low_cumul = ($student_monthly['cumulative_total_periods'] > 0 && $summary['cumulative_rate'] < 80.0);
-        $is_danger_remain = ($summary['remaining_absent_h'] <= 20);
+        $month_rate_cls = '';
+        if (($student_monthly['month_total_periods'] ?? 0) > 0) {
+            if ($summary['month_rate'] <= 80.0) {
+                $month_rate_cls = 'level-danger';
+            } elseif ($summary['month_rate'] <= 85.0) {
+                $month_rate_cls = 'level-warning';
+            } elseif ($summary['month_rate'] < 90.0) {
+                $month_rate_cls = 'level-caution';
+            }
+        }
+
+        $cumul_rate_cls = '';
+        if (($student_monthly['cumulative_total_periods'] ?? 0) > 0) {
+            if ($summary['cumulative_rate'] <= 80.0) {
+                $cumul_rate_cls = 'level-danger';
+            } elseif ($summary['cumulative_rate'] <= 85.0) {
+                $cumul_rate_cls = 'level-warning';
+            } elseif ($summary['cumulative_rate'] < 90.0) {
+                $cumul_rate_cls = 'level-caution';
+            }
+        }
+
+        $remain_cls = '';
+        if ($summary['remaining_absent_h'] <= 20) {
+            $remain_cls = 'level-danger';
+        } elseif ($summary['remaining_absent_h'] <= 70) {
+            $remain_cls = 'level-warning';
+        } elseif ($summary['remaining_absent_h'] <= 140) {
+            $remain_cls = 'level-caution';
+        }
         ?>
         <div class="table-box">
             <table class="summary-table">
@@ -234,16 +262,16 @@ $month_label   = date('Y年n月', strtotime("{$target_month}-01"));
                         <td class="<?= $summary['month_absent_h'] > 0 ? 'text-absent' : '' ?>">
                             <strong><?= $summary['month_absent_h'] ?></strong>
                         </td>
-                        <td class="border-day-end">
+                        <td class="border-day-end <?= $month_rate_cls ?>">
                             <strong><?= number_format($summary['month_rate'], 1) ?>%</strong>
                         </td>
                         <td class="<?= $summary['cumulative_absent_h'] > 0 ? 'text-absent' : '' ?>">
                             <strong><?= $summary['cumulative_absent_h'] ?></strong>
                         </td>
-                        <td class="<?= $is_low_cumul ? 'alert-rate' : '' ?>">
+                        <td class="<?= $cumul_rate_cls ?>">
                             <strong><?= number_format($summary['cumulative_rate'], 1) ?>%</strong>
                         </td>
-                        <td class="<?= $is_danger_remain ? 'alert-remain' : '' ?>">
+                        <td class="<?= $remain_cls ?>">
                             <strong><?= $summary['remaining_absent_h'] ?></strong>
                         </td>
                     </tr>
