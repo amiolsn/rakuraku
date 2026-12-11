@@ -157,10 +157,10 @@ try {
                 <!-- タブメニュー -->
                 <div id="tab-h" class="tab-h">
                     <ul class="tab-contena no-print">
-                        <li class="tab-elem" <?= $active_tab === 'monthly' ? 'active' : '' ?>>
+                        <li class="tab-elem" data-tabid="tab-page1" <?= $active_tab === 'monthly' ? 'active' : '' ?>>
                             <a href="student_summary.php?<?= $base_qs ?>tab=monthly">月間集計</a>
                         </li>
-                        <li class="tab-elem" <?= $active_tab === 'total' ? 'active' : '' ?>>
+                        <li class="tab-elem" data-tabid="tab-page2" <?= $active_tab === 'total' ? 'active' : '' ?>>
                             <a href="student_summary.php?<?= $base_qs ?>tab=total">訓練全期間集計</a>
                         </li>
                     </ul>
@@ -199,5 +199,7 @@ try {
         <?php endif; ?>
     </div>
 </body>
+<script src="js/tab.js" defer></script>
+<script src="js/summary-test.js" defer></script>
 
 </html>
