@@ -108,7 +108,7 @@ if ($st['remaining_absent_h'] <= 20) {
                 <?php if ($has_prev_year): ?>
                     <?php
                         $prev_rate_cls = '';
-                    if ($st['prev_scheduled_periods'] > 0) {
+                    if ($st['prev_scheduled_h'] > 0) {
                         if ($st['prev_rate'] <= 80.0) {
                             $prev_rate_cls = 'level-danger';
                         } elseif ($st['prev_rate'] <= 85.0) {

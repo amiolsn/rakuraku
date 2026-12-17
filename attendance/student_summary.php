@@ -51,7 +51,7 @@ try {
     }
 
     $has_data = ($student_detail !== null || $student_monthly !== null);
-    $base_qs  = $is_student_user ? '' : "$student_id={$student_id}&";
+    $base_qs  = $is_student_user ? '' : "student_id={$student_id}&";
 } catch (PDOException $e) {
     die('データ取得エラー: ' . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
 }
