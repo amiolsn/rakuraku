@@ -20,3 +20,10 @@ $courseCodes = [
     'first_half' => '01',
     'second_half' => '02',
 ];
+
+$courseNames = [
+    'two_year' => '2年課程',
+    'one_year' => '1年課程',
+    'first_half' => '前期',
+    'second_half' => '後期',
+];

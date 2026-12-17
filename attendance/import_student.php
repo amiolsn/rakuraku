@@ -150,19 +150,38 @@ function importStudents(
             // 半年課程の入学時期を確認
             if ($courseType === 'half_year') {
 
-                if (!in_array($halfPeriod, ['first_half', 'second_half'], true)) {
+                // CSVに記載される入学時期の表記を内部コードに変換する
+                // 日本語表記と英語表記の両方を受け付ける
+                $halfPeriodMap = [
+                    '前期' => 'first_half',
+                    '後期' => 'second_half',
+                    'first_half' => 'first_half',
+                    'second_half' => 'second_half'
+                ];
+
+                // CSVの入学時期が対応表に存在するか確認
+                // 対応していない値が入力されている場合はエラーにする
+                if (!isset($halfPeriodMap[$halfPeriod])) {
                     throw new RuntimeException(
-                        "{$lineNumber}行目：入学時期は前期または後期を指定してください。"
+                        "{$lineNumber}行目：入学時期は「前期」または「後期」を指定してください。"
                     );
                 }
+
+                // CSVの表記を内部処理で使用する値に統一する
+                // 例：「前期」→「first_half」、「後期」→「second_half」
+                // これにより、既存の学籍番号生成処理を変更せずに利用できる
+                $halfPeriod = $halfPeriodMap[$halfPeriod];
             } else {
 
+                // 半年課程以外では入学時期を使用しないため、
+                // CSVに値が入力されている場合はエラーにする
                 if ($halfPeriod !== '') {
                     throw new RuntimeException(
                         "{$lineNumber}行目：半年課程以外では入学時期を指定できません。"
                     );
                 }
 
+                // 半年課程以外の入学時期はNULLとして扱う
                 $halfPeriod = null;
             }
 
