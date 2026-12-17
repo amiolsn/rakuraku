@@ -1,0 +1,5 @@
+department_id,entry_year,student_name,grade,half_period,student_group,status
+5,2026,前期テスト生徒,1,前期,,1
+5,2026,後期テスト生徒,1,後期,,1
+6,2026,前期確認生徒,1,前期,,1
+6,2026,後期確認生徒,1,後期,,1
