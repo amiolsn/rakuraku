@@ -31,7 +31,7 @@ $total_cols   = 2 + ($has_prev_year ? 3 : 0) + (12 * 3) + 4;
                     $fy_label = $enrollment_fy + ($g - 1);
                 $is_active    = ($view_grade === $g);
                 ?>
-                <a href="summary.php?tab=total&grade=<?= $selected_grade ?>&view_grade=<?= $g ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none' : '' ?>">
+                <a href="summary.php?tab=total&grade=<?= $selected_grade ?>&view_grade=<?= $g ?>" class="btn-nav" style="<?= $is_active ? 'font-weight: bold; pointer-events: none' : '' ?>">
                     <?= $g ?>年次 (<?= $fy_label ?>年度)
                 </a>
             <?php endfor; ?>

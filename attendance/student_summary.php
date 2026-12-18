@@ -184,7 +184,7 @@ try {
                                             $is_active    = ($st_view_grade === $g);
                                             $link_url     = "student_summary.php?{$base_qs}tab=total&view_grade={$g}";
                                             ?>
-                                            <a href="<?= $link_url ?>" class="btn-nav" style="<?= $is_active ? 'background-color: #334155; color: #fff; border-color: #334155; font-weight: bold; pointer-events: none;' : '' ?>">
+                                            <a href="<?= $link_url ?>" class="btn-nav" style="<?= $is_active ? 'font-weight: bold; pointer-events: none;' : '' ?>">
                                                 <?= $g ?>年次(<?= $fy_label ?>年度)
                                             </a>
                                         <?php endfor; ?>
